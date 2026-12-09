@@ -1,11 +1,8 @@
 name: Checks
 
 # Hand-written: wpbt-workflow-setup only generates for plugins and themes, and this is a library.
-# Steps, action pins and the Composer auth follow its checks.yml template. Lint is cheap enough to
-# run on every push to main, where the template's full matrix is PR-only.
+# Steps, action pins, triggers and the Composer auth follow its checks.yml template.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
