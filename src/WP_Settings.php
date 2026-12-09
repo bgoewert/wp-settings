@@ -168,10 +168,7 @@ class WP_Settings
         // type's menu used to mean overriding admin_menu(), which drops the
         // submenu hook and silently disables the asset enqueue and every
         // screen check that reads it (#30).
-        foreach (
-            ["Parent" => "parent_slug", "Capability" => "capability"]
-            as $key => $property
-        ) {
+        foreach (["Parent" => "parent_slug", "Capability" => "capability"] as $key => $property) {
             if (
                 isset($this->plugin_data[$key]) &&
                 is_string($this->plugin_data[$key]) &&
@@ -481,31 +478,28 @@ class WP_Settings
             $table->handle_post($tab);
         }
         ?>
-        <h1 style="display:inline-block;"><?php echo \esc_html(
-            $this->plugin_data["Name"],
-        ); ?></h1>
+        <h1 style="display:inline-block;"><?php echo \esc_html($this->plugin_data["Name"]); ?></h1>
 
         <?php \settings_errors($this->text_domain . "_messages"); ?>
 
         <?php // A lone tab links to the page already on screen, so there is nothing to navigate. ?>
-        <?php if (count($tabs) > 1): ?>
-            <?php // Build from the current request: a page registered under a CPT menu
+        <?php if (count($tabs) > 1) : ?>
+            <?php
+            // Build from the current request: a page registered under a CPT menu
             // resolves its links against edit.php, so dropping post_type 404s (#29).
             $tab_base = \remove_query_arg([
                 "settings-updated",
                 "sbp_nonce",
                 "_wpnonce",
                 "_wp_http_referer",
-            ]); ?>
+            ]);
+            ?>
             <nav class="nav-tab-wrapper">
-                <?php foreach ($tabs as $t): ?>
-                    <?php $tab_class =
-                        "nav-tab" . ($t === $tab ? " nav-tab-active" : ""); ?>
-                    <a href="<?php echo \esc_url(
-                        \add_query_arg("tab", $t, $tab_base),
-                    ); ?>" class="<?php echo $tab_class; ?>"><?php echo \esc_html(
-    $tab_labels[$t] ?? ucwords($t),
-); ?></a>
+                <?php foreach ($tabs as $t) : ?>
+                    <?php $tab_class = "nav-tab" . ($t === $tab ? " nav-tab-active" : ""); ?>
+                    <a href="<?php echo \esc_url(\add_query_arg("tab", $t, $tab_base)); ?>"
+                        class="<?php echo \esc_attr($tab_class); ?>"
+                    ><?php echo \esc_html($tab_labels[$t] ?? ucwords($t)); ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
@@ -513,7 +507,7 @@ class WP_Settings
         <div class="tab-content">
 
             <?php // A table cannot go inside the form: its row actions are forms of their own. ?>
-            <?php if ($table && $table->get_position() === "before"): ?>
+            <?php if ($table && $table->get_position() === "before") : ?>
                 <?php $table->render($this->text_domain, $tab); ?>
             <?php endif; ?>
 
@@ -522,13 +516,10 @@ class WP_Settings
             $has_sections = $this->has_any_sections_for_tab($tab);
             ?>
 
-            <?php if ($has_sections): ?>
-                <?php if ($has_settings): ?>
-                    <form method="post" class="<?php echo \esc_html(
-                        $this->text_domain . "-" . $tab,
-                    ); ?>" <?= "settings" === $tab
-    ? ' enctype="multipart/form-data"'
-    : "" ?>>
+            <?php if ($has_sections) : ?>
+                <?php if ($has_settings) : ?>
+                    <form method="post" class="<?php echo \esc_attr($this->text_domain . "-" . $tab); ?>"
+                        <?php echo "settings" === $tab ? ' enctype="multipart/form-data"' : ""; ?>>
                         <?php
                         \wp_nonce_field("update", "sbp_nonce");
                         \settings_fields($this->text_domain . "_" . $tab);
@@ -536,21 +527,19 @@ class WP_Settings
                         \submit_button("Save");
                         ?>
                     </form>
-                <?php else: ?>
-                    <?php \do_settings_sections(
-                        $this->text_domain . "_" . $tab,
-                    ); ?>
+                <?php else : ?>
+                    <?php \do_settings_sections($this->text_domain . "_" . $tab); ?>
                 <?php endif; ?>
             <?php endif; ?>
 
-            <?php if ($table && $table->get_position() === "after"): ?>
+            <?php if ($table && $table->get_position() === "after") : ?>
                 <?php $table->render($this->text_domain, $tab); ?>
             <?php endif; ?>
 
-            <?php if ($this->should_render_logging_viewer($tab)): ?>
+            <?php if ($this->should_render_logging_viewer($tab)) : ?>
                 <?php $this->render_logging_viewer(); ?>
             <?php endif; ?>
-    <?php
+        <?php
     }
 
     public function logging(array $config): void
@@ -578,7 +567,9 @@ class WP_Settings
     /**
      * Load table list screens.
      */
-    public function load_menu_screen(): void {}
+    public function load_menu_screen(): void
+    {
+    }
 
     /**
      * Set the screen options for settings pages/tabs.
@@ -1050,7 +1041,9 @@ class WP_Settings
     /**
      * Empty section callback because it required for some reason.
      */
-    public function empty_section_callback() {}
+    public function empty_section_callback()
+    {
+    }
 
     /**
      * Get a table for the active tab.
@@ -1213,7 +1206,7 @@ class WP_Settings
         $ajax_url = \admin_url('admin-ajax.php');
         $view_nonce = \wp_create_nonce($this->get_logging_nonce_action('view'));
         $clear_nonce = \wp_create_nonce($this->get_logging_nonce_action('clear'));
-        $refresh =$this->logger->get_auto_refresh_interval();
+        $refresh = $this->logger->get_auto_refresh_interval();
         ?>
         <hr>
         <h2><?php echo \esc_html__('Log Viewer', 'wp-settings'); ?></h2>
@@ -1222,7 +1215,7 @@ class WP_Settings
             <label class="screen-reader-text" for="wps-log-file"><?php echo \esc_html__('Log file', 'wp-settings'); ?></label>
             <select id="wps-log-file">
                 <option value=""><?php echo \esc_html__('Current Log', 'wp-settings'); ?></option>
-                <?php foreach ($files as $file): ?>
+                <?php foreach ($files as $file) : ?>
                     <option value="<?php echo \esc_attr($file); ?>"<?php echo \selected($selected_file, $file, false); ?>><?php echo \esc_html($file); ?></option>
                 <?php endforeach; ?>
             </select>
@@ -1327,7 +1320,7 @@ class WP_Settings
                     });
                 });
 
-                <?php if ($destination === 'plugin' && $refresh > 0): ?>
+                <?php if ($destination === 'plugin' && $refresh > 0) : ?>
                 window.setInterval(function() {
                     refreshButton.click();
                 }, <?php echo (int) $refresh * 1000; ?>);
