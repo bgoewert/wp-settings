@@ -5,7 +5,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.63.0",
-    "@seilerinstrument/wp-build-tools": "^3.7.0"
+    "@seilerinstrument/wp-build-tools": "^4.4.0"
   },
   "scripts": {
     "pkg:install": "bunx --package @seilerinstrument/wp-build-tools wpbt-package-install",
@@ -26,6 +26,8 @@
     "test:unit": "composer test:unit",
     "test:integration": "composer test:integration",
     "test:e2e": "wpbt-playwright test",
-    "test:e2e:ui": "wpbt-playwright test --ui"
+    "test:e2e:ui": "wpbt-playwright test --ui",
+    "lint:php": "wpbt-phpcs",
+    "lint:php:fix": "wpbt-phpcbf"
   }
 }
