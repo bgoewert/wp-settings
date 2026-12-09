@@ -58,7 +58,8 @@
     <!-- WordPress: WP-specific best practices -->
     <rule ref="WordPress.WP.GlobalVariablesOverride"/>
     <rule ref="WordPress.WP.EnqueuedResources"/>
-    <rule ref="WordPress.WP.CapitalPDangit"/>
+    <!-- Report-only: the fixer rewrites identifier strings such as a log destination of "wordpress". -->
+    <rule ref="WordPress.WP.CapitalPDangit" phpcs-only="true"/>
     <rule ref="WordPress.CodeAnalysis.EscapedNotTranslated"/>
 
     <!-- WordPress: discouraged PHP functions (allow error_log family for dev use) -->
