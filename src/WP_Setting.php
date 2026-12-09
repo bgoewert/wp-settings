@@ -581,7 +581,7 @@ class WP_Setting
     private static function warn_text_domain_unset(string $function_name): void
     {
         \_doing_it_wrong(
-            $function_name,
+            \esc_html($function_name),
             'WP_Setting::$text_domain is not set, so this call is reading/writing an unprefixed option key ' .
             'instead of the plugin-prefixed one — this usually means your WP_Settings subclass is only ' .
             'constructed inside `if ( is_admin() )`. Construct it unconditionally, or call ' .
@@ -1156,7 +1156,8 @@ class WP_Setting
             return;
         }
 
-        $value = isset($_POST[$this->slug]) ? \wp_unslash($_POST[$this->slug]) : null;
+        // The nonce is checked before WP_Settings::save_tab_settings() calls this; each type sanitizes below.
+        $value = isset($_POST[$this->slug]) ? \wp_unslash($_POST[$this->slug]) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
         switch ($this->type) {
             case 'checkbox':
@@ -1996,11 +1997,13 @@ class WP_Setting
         ob_start();
         echo sprintf('<select name="%s" id="%s">', \esc_attr($name), \esc_attr($id));
         foreach ($options as $option => $label) {
-            $atts = ' ' . \selected($value, $option, false);
-            if ($this->required) {
-                $atts .= ' required';
-            }
-            echo sprintf('<option value="%s"%s>%s</option>', \esc_attr($option), $atts, \esc_html($label));
+            printf(
+                '<option value="%s" %s%s>%s</option>',
+                \esc_attr($option),
+                \selected($value, $option, false),
+                $this->required ? ' required' : '',
+                \esc_html($label)
+            );
         }
         echo '</select>';
         $html = ob_get_clean();
@@ -2030,11 +2033,14 @@ class WP_Setting
         }
 
         foreach ($options as $option => $label) {
-            $atts = ' ' . \checked($value, $option, false);
-            if ($this->required) {
-                $atts .= ' required';
-            }
-            echo sprintf('<label><input type="radio" name="%s" value="%s"%s>%s</label><br>', \esc_attr($name), \esc_attr($option), $atts, \esc_html($label));
+            printf(
+                '<label><input type="radio" name="%s" value="%s" %s%s>%s</label><br>',
+                \esc_attr($name),
+                \esc_attr($option),
+                \checked($value, $option, false),
+                $this->required ? ' required' : '',
+                \esc_html($label)
+            );
         }
 
         if ($option_count > 1) {
@@ -2792,10 +2798,9 @@ class WP_Setting
 
         // Check if collapsed parameter is set (defaults to true).
         $collapsed = $this->args['collapsed'] ?? true;
-        $open_attr = $collapsed ? '' : ' open';
 
         $details_style = $this->args['style'] ?? 'margin-top: 20px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;';
-        echo '<details style="' . esc_attr($details_style) . '"' . $open_attr . '>';
+        echo '<details style="' . \esc_attr($details_style) . '"' . ($collapsed ? '' : ' open') . '>';
         echo '<summary style="cursor: pointer; font-weight: 600; font-size: 14px;">' . \esc_html($this->title) . ' (click to expand)</summary>';
         echo '<div style="margin-top: 15px; padding-left: 10px;">';
 
@@ -3231,14 +3236,14 @@ class WP_Setting
             $position = is_numeric($index) ? (int) $index + 1 : 1;
 
             echo '<td class="wps-repeater-cell--move" style="padding: 6px; width: 4.5em; white-space: nowrap; text-align: center;">';
-            foreach (array('up' => '&uarr;', 'down' => '&darr;') as $direction => $glyph) {
+            foreach (array('up', 'down') as $direction) {
                 $at_end = 'up' === $direction
                     ? 1 === $position
                     : ($total > 0 && $position === $total);
                 echo '<button type="button" class="button wps-repeater-move" data-move="' . \esc_attr($direction) . '"'
                     . ' aria-label="' . \esc_attr(sprintf($formats[$direction], $position)) . '"'
                     . (is_numeric($index) && $at_end ? ' disabled' : '') . '>'
-                    . '<span aria-hidden="true">' . $glyph . '</span></button>';
+                    . '<span aria-hidden="true">' . ('up' === $direction ? '&uarr;' : '&darr;') . '</span></button>';
             }
             echo '</td>';
         }
@@ -3247,18 +3252,17 @@ class WP_Setting
             $field_name = $child['name'] ?? '';
             $field_type = $child['type'] ?? 'text';
             $field_value = $row_data[$field_name] ?? '';
-            $naming = $this->repeater_field_naming_atts($child, $index);
 
             echo '<td class="wps-repeater-cell" style="padding: 6px;">';
 
             switch ($field_type) {
                 case 'textarea':
-                    echo '<textarea class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $naming . ' style="width: 100%;">' . \esc_textarea($field_value) . '</textarea>';
+                    echo '<textarea class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $this->repeater_field_naming_atts($child, $index) . ' style="width: 100%;">' . \esc_textarea($field_value) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute helpers return esc_attr()'d strings.
                     break;
 
                 case 'select':
                     $options = $child['options'] ?? array();
-                    echo '<select class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $naming . ' style="width: 100%;">';
+                    echo '<select class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $this->repeater_field_naming_atts($child, $index) . ' style="width: 100%;">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute helpers return esc_attr()'d strings.
                     foreach ($options as $opt_value => $opt_label) {
                         echo sprintf(
                             '<option value="%s"%s>%s</option>',
@@ -3272,7 +3276,7 @@ class WP_Setting
 
                 default:
                     $placeholder = $child['placeholder'] ?? '';
-                    echo '<input type="' . \esc_attr($field_type) . '" class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $naming . ' value="' . \esc_attr($field_value) . '"' . ($placeholder ? ' placeholder="' . \esc_attr($placeholder) . '"' : '') . $this->get_passthrough_input_attributes($child) . ' style="width: 100%;">';
+                    echo '<input type="' . \esc_attr($field_type) . '" class="wps-repeater-field" data-field="' . \esc_attr($field_name) . '"' . $this->repeater_field_naming_atts($child, $index) . ' value="' . \esc_attr($field_value) . '"' . ($placeholder ? ' placeholder="' . \esc_attr($placeholder) . '"' : '') . $this->get_passthrough_input_attributes($child) . ' style="width: 100%;">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute helpers return esc_attr()'d strings.
                     break;
             }
 
@@ -3577,7 +3581,7 @@ class WP_Setting
 
         // Destination field text input.
         echo '<td style="padding: 8px;">';
-        echo '<input type="text" class="wps-field-map-key" value="' . \esc_attr($dest) . '" placeholder="' . \esc_attr__('Destination field name', 'wp-settings') . '"' . $this->get_passthrough_input_attributes() . ' style="width: 100%;">';
+        echo '<input type="text" class="wps-field-map-key" value="' . \esc_attr($dest) . '" placeholder="' . \esc_attr__('Destination field name', 'wp-settings') . '"' . $this->get_passthrough_input_attributes() . ' style="width: 100%;">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute helpers return esc_attr()'d strings.
         echo '</td>';
 
         // Source field dropdown or custom input.
@@ -3602,9 +3606,8 @@ class WP_Setting
         echo '</select>';
 
         // Custom input (shown when <custom> is selected).
-        $custom_display = $is_custom ? 'block' : 'none';
-        echo '<div class="wps-field-map-custom-wrapper" style="display: ' . $custom_display . '; margin-top: 5px; position: relative;">';
-        echo '<textarea class="wps-field-map-custom-input" placeholder="' . \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings') . '"' . $this->get_field_map_custom_input_attributes() . ' style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;">' . \esc_textarea($is_custom ? $source : '') . '</textarea>';
+        echo '<div class="wps-field-map-custom-wrapper" style="display: ' . ($is_custom ? 'block' : 'none') . '; margin-top: 5px; position: relative;">';
+        echo '<textarea class="wps-field-map-custom-input" placeholder="' . \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings') . '"' . $this->get_field_map_custom_input_attributes() . ' style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;">' . \esc_textarea($is_custom ? $source : '') . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the attribute helpers return esc_attr()'d strings.
 
         // Merge tag button.
         echo '<button type="button" class="button wps-field-map-merge-tag-btn" style="position: absolute; right: 5px; top: 5px; padding: 3px 8px; height: 28px;" title="' . \esc_attr__('Insert merge tag', 'wp-settings') . '">';
@@ -3738,16 +3741,16 @@ class WP_Setting
                 container.on('click', '.wps-field-map-add', function(e) {
                     e.preventDefault();
                     var newRow = $('<tr class="wps-field-map-row">' +
-                        '<td style="padding: 8px;"><input type="text" class="wps-field-map-key" placeholder="<?php echo \esc_attr__('Destination field name', 'wp-settings'); ?>"<?php echo $key_atts; ?> style="width: 100%;"></td>' +
+                        '<td style="padding: 8px;"><input type="text" class="wps-field-map-key" placeholder="<?php echo \esc_attr__('Destination field name', 'wp-settings'); ?>"<?php echo $key_atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?> style="width: 100%;"></td>' +
                         '<td style="<?php echo \esc_js($source_td_style); ?>">' +
-                        '<select class="wps-field-map-source-select" style="width: 100%;"><?php echo $options_html; ?><option value="__custom__"><?php echo \esc_html__('Custom...', 'wp-settings'); ?></option></select>' +
+                        '<select class="wps-field-map-source-select" style="width: 100%;"><?php echo $options_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?><option value="__custom__"><?php echo \esc_html__('Custom...', 'wp-settings'); ?></option></select>' +
                         '<div class="wps-field-map-custom-wrapper" style="display: none; margin-top: 5px; position: relative;">' +
-                        '<textarea class="wps-field-map-custom-input" placeholder="<?php echo \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings'); ?>"<?php echo $custom_atts; ?> style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;"></textarea>' +
+                        '<textarea class="wps-field-map-custom-input" placeholder="<?php echo \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings'); ?>"<?php echo $custom_atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?> style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;"></textarea>' +
                         '<button type="button" class="button wps-field-map-merge-tag-btn" style="position: absolute; right: 5px; top: 5px; padding: 3px 8px; height: 28px;" title="<?php echo \esc_attr__('Insert merge tag', 'wp-settings'); ?>">' +
                         '<span class="dashicons dashicons-editor-code" style="font-size: 16px; width: 16px; height: 16px; line-height: 1; vertical-align: baseline;"></span>' +
                         '</button>' +
                         '<div class="wps-field-map-merge-tags" style="display: none; position: absolute; z-index: 1000; background: white; border: 1px solid #ccc; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; width: 250px; bottom: 100%; margin-bottom: 2px;">' +
-                        '<?php echo addslashes($merge_tags_html); ?>' +
+                        '<?php echo addslashes($merge_tags_html); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?>' +
                         '</div>' +
                         '</div>' +
                         '<input type="hidden" class="wps-field-map-value">' +
@@ -3847,16 +3850,16 @@ class WP_Setting
                             var selectedOption = isCustom ? '__custom__' : mapping.value;
 
                             var newRow = $('<tr class="wps-field-map-row">' +
-                                '<td style="padding: 8px;"><input type="text" class="wps-field-map-key" value="' + mapping.key + '" placeholder="<?php echo \esc_attr__('Destination field name', 'wp-settings'); ?>"<?php echo $key_atts; ?> style="width: 100%;"></td>' +
+                                '<td style="padding: 8px;"><input type="text" class="wps-field-map-key" value="' + mapping.key + '" placeholder="<?php echo \esc_attr__('Destination field name', 'wp-settings'); ?>"<?php echo $key_atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?> style="width: 100%;"></td>' +
                                 '<td style="<?php echo \esc_js($source_td_style); ?>">' +
-                                '<select class="wps-field-map-source-select" style="width: 100%;"><?php echo $options_html; ?><option value="__custom__"><?php echo \esc_html__('Custom...', 'wp-settings'); ?></option></select>' +
+                                '<select class="wps-field-map-source-select" style="width: 100%;"><?php echo $options_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?><option value="__custom__"><?php echo \esc_html__('Custom...', 'wp-settings'); ?></option></select>' +
                                 '<div class="wps-field-map-custom-wrapper" style="display: none; margin-top: 5px; position: relative;">' +
-                                '<textarea class="wps-field-map-custom-input" placeholder="<?php echo \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings'); ?>"<?php echo $custom_atts; ?> style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;"></textarea>' +
+                                '<textarea class="wps-field-map-custom-input" placeholder="<?php echo \esc_attr__('e.g., {first_name} {last_name}', 'wp-settings'); ?>"<?php echo $custom_atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?> style="width: calc(100% - 40px); padding-right: 35px; min-height: 60px; resize: vertical;"></textarea>' +
                                 '<button type="button" class="button wps-field-map-merge-tag-btn" style="position: absolute; right: 5px; top: 5px; padding: 3px 8px; height: 28px;" title="<?php echo \esc_attr__('Insert merge tag', 'wp-settings'); ?>">' +
                                 '<span class="dashicons dashicons-editor-code" style="font-size: 16px; width: 16px; height: 16px; line-height: 1; vertical-align: baseline;"></span>' +
                                 '</button>' +
                                 '<div class="wps-field-map-merge-tags" style="display: none; position: absolute; z-index: 1000; background: white; border: 1px solid #ccc; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; width: 250px; bottom: 100%; margin-bottom: 2px;">' +
-                                '<?php echo addslashes($merge_tags_html); ?>' +
+                                '<?php echo addslashes($merge_tags_html); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built. ?>' +
                                 '</div>' +
                                 '</div>' +
                                 '<input type="hidden" class="wps-field-map-value" value="' + mapping.value + '">' +
@@ -3961,7 +3964,7 @@ class WP_Setting
         try {
             return self::try_decrypt($value);
         } catch (\RuntimeException $e) {
-            trigger_error($e->getMessage(), E_USER_WARNING);
+            trigger_error($e->getMessage(), E_USER_WARNING); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- a PHP warning, not HTML.
             return $value;
         }
     }
@@ -4000,7 +4003,7 @@ class WP_Setting
             $key_changed = null !== $encryption
                 && WP_Setting_Encryption::KEY_DIFFERENT === $encryption->key_state($value);
 
-            throw self::crypt_failure('decrypt', $e, $key_changed ? self::CRYPT_KEY_CHANGED : 0);
+            throw self::crypt_failure('decrypt', $e, $key_changed ? self::CRYPT_KEY_CHANGED : 0); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- callers log or rethrow it; it is never printed.
         }
     }
 
@@ -4096,7 +4099,7 @@ class WP_Setting
         try {
             return self::try_encrypt($value);
         } catch (\RuntimeException $e) {
-            trigger_error($e->getMessage(), E_USER_WARNING);
+            trigger_error($e->getMessage(), E_USER_WARNING); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- a PHP warning, not HTML.
             return $value;
         }
     }
@@ -4116,7 +4119,7 @@ class WP_Setting
         try {
             return self::encryption()->encrypt($value);
         } catch (\Throwable $e) {
-            throw self::crypt_failure('encrypt', $e);
+            throw self::crypt_failure('encrypt', $e); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- callers log or rethrow it; it is never printed.
         }
     }
 
@@ -4364,7 +4367,7 @@ class WP_Setting
     private static function warn_array_to_string_sanitizer(string $function_name): void
     {
         \_doing_it_wrong(
-            'WP_Setting::' . $function_name,
+            'WP_Setting::' . \esc_html($function_name),
             'An array was passed to a string sanitizer, so the value was discarded and the option saved empty. ' .
             'A text or textarea field that holds a list needs the "delimiter" arg, which stores and returns it ' .
             'as an array; otherwise pass your own "sanitize_callback".',
