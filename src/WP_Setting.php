@@ -17,7 +17,6 @@ if (class_exists('BGoewert\\WP_Settings\\WP_Setting')) {
  */
 class WP_Setting
 {
-
     /**
      * The name of the option/setting. Shorthand slug, minus the prefix.
      *
@@ -696,7 +695,7 @@ class WP_Setting
                     break;
 
                 case 'number':
-                    $this->sanitize_callback = function($value) {
+                    $this->sanitize_callback = function ($value) {
                         if (empty($value) && $value !== '0' && $value !== 0) {
                             return '';
                         }
@@ -705,7 +704,7 @@ class WP_Setting
                     break;
 
                 case 'sortable':
-                    $this->sanitize_callback = function($value) {
+                    $this->sanitize_callback = function ($value) {
                         if (!is_array($value)) {
                             return array();
                         }
@@ -3116,7 +3115,9 @@ class WP_Setting
             }
 
             // Skip rows where all fields are empty.
-            $non_empty = array_filter($clean_row, function($v) { return $v !== ''; });
+            $non_empty = array_filter($clean_row, function ($v) {
+                return $v !== '';
+            });
             if (empty($non_empty)) {
                 continue;
             }

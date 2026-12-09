@@ -50,18 +50,51 @@ class Test_WP_Settings_Exposer extends WP_Settings
         parent::__construct('test-plugin');
     }
 
-    public function set_submenu_hook(string $hook): void { $this->submenu_page_hook = $hook; }
-    public function set_version(?string $v): void        { $this->version = $v; }
-    public function set_footer_text(?string $t): void    { $this->footer_text = $t; }
+    public function set_submenu_hook(string $hook): void
+    {
+        $this->submenu_page_hook = $hook;
+    }
+    public function set_version(?string $v): void
+    {
+        $this->version = $v;
+    }
+    public function set_footer_text(?string $t): void
+    {
+        $this->footer_text = $t;
+    }
 
-    public function expose_has_password_settings(): bool           { return $this->has_password_settings(); }
-    public function expose_has_sortable_settings(): bool           { return $this->has_sortable_settings(); }
-    public function expose_has_conditional_settings(): bool        { return $this->has_conditional_settings(); }
-    public function expose_has_conditional_sections(): bool        { return $this->has_conditional_sections(); }
-    public function expose_has_settings_for_tab(string $tab): bool { return $this->has_settings_for_tab($tab); }
-    public function expose_has_any_sections_for_tab(string $tab): bool { return $this->has_any_sections_for_tab($tab); }
-    public function expose_find_field_slug(string $name): string   { return $this->find_field_slug($name); }
-    public function expose_get_controlling_fields(): array         { return $this->get_controlling_fields(); }
+    public function expose_has_password_settings(): bool
+    {
+        return $this->has_password_settings();
+    }
+    public function expose_has_sortable_settings(): bool
+    {
+        return $this->has_sortable_settings();
+    }
+    public function expose_has_conditional_settings(): bool
+    {
+        return $this->has_conditional_settings();
+    }
+    public function expose_has_conditional_sections(): bool
+    {
+        return $this->has_conditional_sections();
+    }
+    public function expose_has_settings_for_tab(string $tab): bool
+    {
+        return $this->has_settings_for_tab($tab);
+    }
+    public function expose_has_any_sections_for_tab(string $tab): bool
+    {
+        return $this->has_any_sections_for_tab($tab);
+    }
+    public function expose_find_field_slug(string $name): string
+    {
+        return $this->find_field_slug($name);
+    }
+    public function expose_get_controlling_fields(): array
+    {
+        return $this->get_controlling_fields();
+    }
 }
 
 /**
@@ -813,8 +846,8 @@ class WPSettingsTest extends WP_Settings_TestCase
     {
         WP_Setting::$text_domain = 'my_plugin';
         $field1 = new WP_Setting('first_name', 'First Name', 'text', 'general', 'general');
-        $field2 = new WP_Setting('last_name',  'Last Name',  'text', 'general', 'general');
-        $other  = new WP_Setting('api_key',    'API Key',    'text', 'advanced', 'advanced');
+        $field2 = new WP_Setting('last_name', 'Last Name', 'text', 'general', 'general');
+        $other  = new WP_Setting('api_key', 'API Key', 'text', 'advanced', 'advanced');
 
         $page = $this->make_multi_tab_page([$field1, $field2, $other]);
 
@@ -870,8 +903,11 @@ class WPSettingsTest extends WP_Settings_TestCase
             restore_error_handler();
         }
 
-        $this->assertSame([], $warnings,
-            'A settings section without a "name" key must not raise an "Undefined array key" warning.');
+        $this->assertSame(
+            [],
+            $warnings,
+            'A settings section without a "name" key must not raise an "Undefined array key" warning.'
+        );
 
         $registered = $this->getRegisteredSettingsSections();
         $this->assertArrayHasKey('test_plugin_section_general', $registered);
@@ -910,8 +946,11 @@ class WPSettingsTest extends WP_Settings_TestCase
 
         $html = $this->render_menu_page($page);
 
-        $this->assertStringNotContainsString('nav-tab-wrapper', $html,
-            'A page with one tab must not render a tab strip.');
+        $this->assertStringNotContainsString(
+            'nav-tab-wrapper',
+            $html,
+            'A page with one tab must not render a tab strip.'
+        );
     }
 
     public function test_menu_page_omits_tab_nav_when_sections_share_a_tab(): void
@@ -931,8 +970,11 @@ class WPSettingsTest extends WP_Settings_TestCase
 
         $html = $this->render_menu_page($page);
 
-        $this->assertStringNotContainsString('nav-tab-wrapper', $html,
-            'Several sections on one tab still amount to a single tab.');
+        $this->assertStringNotContainsString(
+            'nav-tab-wrapper',
+            $html,
+            'Several sections on one tab still amount to a single tab.'
+        );
     }
 
     public function test_menu_page_renders_tab_nav_for_multiple_tabs(): void
@@ -944,8 +986,11 @@ class WPSettingsTest extends WP_Settings_TestCase
         $this->assertStringContainsString('nav-tab-wrapper', $html);
         $this->assertStringContainsString('>General</a>', $html);
         $this->assertStringContainsString('>Advanced</a>', $html);
-        $this->assertStringContainsString('class="nav-tab nav-tab-active"', $html,
-            'The tab being viewed must still be marked active.');
+        $this->assertStringContainsString(
+            'class="nav-tab nav-tab-active"',
+            $html,
+            'The tab being viewed must still be marked active.'
+        );
     }
 
     public function test_menu_page_tab_links_keep_the_parent_menu_query_vars(): void
@@ -964,10 +1009,16 @@ class WPSettingsTest extends WP_Settings_TestCase
             }
         }
 
-        $this->assertStringContainsString('post_type=seiler-support', $html,
-            'A page under a CPT menu 404s on every tab once post_type is dropped (#29).');
-        $this->assertStringContainsString('page=support_portal', $html,
-            'The tab link must use the registered page slug, not the text domain.');
+        $this->assertStringContainsString(
+            'post_type=seiler-support',
+            $html,
+            'A page under a CPT menu 404s on every tab once post_type is dropped (#29).'
+        );
+        $this->assertStringContainsString(
+            'page=support_portal',
+            $html,
+            'The tab link must use the registered page slug, not the text domain.'
+        );
         $this->assertStringContainsString('tab=advanced', $html);
     }
 
@@ -987,8 +1038,11 @@ class WPSettingsTest extends WP_Settings_TestCase
             }
         }
 
-        $this->assertStringNotContainsString('settings-updated', $html,
-            'Carrying the save args onto a tab link replays "Saved" on a tab that saved nothing.');
+        $this->assertStringNotContainsString(
+            'settings-updated',
+            $html,
+            'Carrying the save args onto a tab link replays "Saved" on a tab that saved nothing.'
+        );
         $this->assertStringNotContainsString('sbp_nonce', $html);
     }
 
@@ -1022,8 +1076,11 @@ class WPSettingsTest extends WP_Settings_TestCase
 
         $this->assertNotFalse($table_at);
         $this->assertNotFalse($form_at);
-        $this->assertLessThan($form_at, $table_at,
-            'Existing consumers expect the table above the settings form.');
+        $this->assertLessThan(
+            $form_at,
+            $table_at,
+            'Existing consumers expect the table above the settings form.'
+        );
     }
 
     public function test_menu_page_renders_a_table_after_the_form_when_position_is_after(): void
@@ -1035,10 +1092,16 @@ class WPSettingsTest extends WP_Settings_TestCase
 
         $this->assertNotFalse($table_at);
         $this->assertNotFalse($form_end_at);
-        $this->assertGreaterThan($form_end_at, $table_at,
-            'A long log above the form buries the fields the consumer wants reachable.');
-        $this->assertSame(1, substr_count($html, 'Blocked Mail'),
-            'The table must render once, not on both sides of the form.');
+        $this->assertGreaterThan(
+            $form_end_at,
+            $table_at,
+            'A long log above the form buries the fields the consumer wants reachable.'
+        );
+        $this->assertSame(
+            1,
+            substr_count($html, 'Blocked Mail'),
+            'The table must render once, not on both sides of the form.'
+        );
     }
 
     public function test_menu_page_renders_a_table_after_sections_without_settings(): void

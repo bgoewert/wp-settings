@@ -559,12 +559,21 @@ class WPSettingTest extends WP_Settings_TestCase
             restore_error_handler();
         }
 
-        $this->assertSame([], $warnings,
-            'Normalizing a hyphenated text domain must not raise a str_replace()/strpos() deprecation notice.');
-        $this->assertSame('value-one', $stored_value,
-            'The hyphenated prefix must be normalized to underscores when storing the option.');
-        $this->assertSame('not-found', $value_after_delete,
-            'The normalized option key must be deleted.');
+        $this->assertSame(
+            [],
+            $warnings,
+            'Normalizing a hyphenated text domain must not raise a str_replace()/strpos() deprecation notice.'
+        );
+        $this->assertSame(
+            'value-one',
+            $stored_value,
+            'The hyphenated prefix must be normalized to underscores when storing the option.'
+        );
+        $this->assertSame(
+            'not-found',
+            $value_after_delete,
+            'The normalized option key must be deleted.'
+        );
     }
 
     /**
@@ -733,7 +742,7 @@ class WPSettingTest extends WP_Settings_TestCase
             null,
             null,
             [
-                'options' => function() {
+                'options' => function () {
                     return ['item_a' => 'Item A', 'item_b' => 'Item B'];
                 }
             ]
@@ -1453,7 +1462,7 @@ class WPSettingTest extends WP_Settings_TestCase
             null,
             null,
             [
-                'sanitize_callback' => function($value) {
+                'sanitize_callback' => function ($value) {
                     return strtoupper($value);
                 }
             ]
@@ -1491,7 +1500,7 @@ class WPSettingTest extends WP_Settings_TestCase
             null,
             [
                 'options' => ['a' => 'Option A', 'b' => 'Option B'],
-                'sanitize_callback' => function($value) {
+                'sanitize_callback' => function ($value) {
                     return 'sanitized_' . $value;
                 }
             ]
@@ -1563,7 +1572,7 @@ class WPSettingTest extends WP_Settings_TestCase
             null,
             null,
             [
-                'sanitize_callback' => function($value) {
+                'sanitize_callback' => function ($value) {
                     // Reject values over 100
                     return (is_numeric($value) && $value <= 100) ? $value : false;
                 }
@@ -1607,7 +1616,7 @@ class WPSettingTest extends WP_Settings_TestCase
             null,
             null,
             [
-                'sanitize_callback' => function($value) use (&$received_value) {
+                'sanitize_callback' => function ($value) use (&$received_value) {
                     $received_value = $value;
                     return $value;
                 }

@@ -167,7 +167,7 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
 
     /**
      * Test that safe_base64_decode handles valid base64 correctly
-     * 
+     *
      * This is a helper test to verify the safe_base64_decode method works
      * as expected for valid base64 strings.
      */
@@ -183,13 +183,16 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $decoded = $method->invoke(null, $original);
         $expected = base64_decode($original);
 
-        $this->assertSame($expected, $decoded,
-            'safe_base64_decode should correctly decode valid base64');
+        $this->assertSame(
+            $expected,
+            $decoded,
+            'safe_base64_decode should correctly decode valid base64'
+        );
     }
 
     /**
      * Test that safe_base64_decode returns original for invalid base64
-     * 
+     *
      * This verifies the fallback behavior when base64_decode fails.
      */
     public function test_safe_base64_decode_returns_original_for_invalid(): void
@@ -204,13 +207,16 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $result = $method->invoke(null, $invalid);
 
         // Should return the original string since it's not valid base64
-        $this->assertSame($invalid, $result,
-            'safe_base64_decode should return original for invalid base64');
+        $this->assertSame(
+            $invalid,
+            $result,
+            'safe_base64_decode should return original for invalid base64'
+        );
     }
 
     /**
      * Test that encryption returns Error when sodium extension is missing
-     * 
+     *
      * This is a sanity check for the error handling in encrypt().
      */
     public function test_encrypt_returns_error_without_sodium(): void
@@ -291,8 +297,10 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
 
         foreach (['key_length', 'nonce_length', 'mac_length'] as $name) {
             $property = $reflection->getProperty($name);
-            $this->assertFalse($property->hasDefaultValue() && $property->getDefaultValue() !== null,
-                sprintf('%s must be resolved in the constructor, not from a SODIUM_* property initialiser', $name));
+            $this->assertFalse(
+                $property->hasDefaultValue() && $property->getDefaultValue() !== null,
+                sprintf('%s must be resolved in the constructor, not from a SODIUM_* property initialiser', $name)
+            );
         }
 
         $crypt = new WP_Setting_Encryption('TEST_LEN_KEY', 'TEST_LEN_NONCE');
@@ -300,8 +308,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         foreach (['key_length' => 32, 'nonce_length' => 24, 'mac_length' => 16] as $name => $expected) {
             $property = $reflection->getProperty($name);
             $property->setAccessible(true);
-            $this->assertSame($expected, $property->getValue($crypt),
-                sprintf('%s should resolve to %d', $name, $expected));
+            $this->assertSame(
+                $expected,
+                $property->getValue($crypt),
+                sprintf('%s should resolve to %d', $name, $expected)
+            );
         }
     }
 
@@ -335,8 +346,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $crypt = new WP_Setting_Encryption('TEST_PREF_KEY', 'TEST_PREF_NONCE');
         $encrypted = $crypt->encrypt('sensitive-api-token-12345');
 
-        $this->assertStringStartsWith(WP_Setting_Encryption::OPENSSL_PREFIX_V2, $encrypted,
-            'encrypt() should write an openssl payload even when sodium is available');
+        $this->assertStringStartsWith(
+            WP_Setting_Encryption::OPENSSL_PREFIX_V2,
+            $encrypted,
+            'encrypt() should write an openssl payload even when sodium is available'
+        );
         $this->assertSame('sensitive-api-token-12345', $crypt->decrypt($encrypted));
     }
 
@@ -357,8 +371,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             return [$encrypted, $crypt->decrypt($encrypted)];
         });
 
-        $this->assertStringStartsNotWith(WP_Setting_Encryption::OPENSSL_PREFIX, $encrypted,
-            'Without openssl, encrypt() should write a sodium payload');
+        $this->assertStringStartsNotWith(
+            WP_Setting_Encryption::OPENSSL_PREFIX,
+            $encrypted,
+            'Without openssl, encrypt() should write a sodium payload'
+        );
         $this->assertSame($plaintext, $decrypted);
     }
 
@@ -378,8 +395,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $legacy = $this->invokeBackend($crypt, 'sodium_encrypt', $plaintext);
 
         $this->assertStringStartsNotWith(WP_Setting_Encryption::OPENSSL_PREFIX, $legacy);
-        $this->assertSame($plaintext, $crypt->decrypt($legacy),
-            'A sodium payload must keep decrypting now that openssl is the default writer');
+        $this->assertSame(
+            $plaintext,
+            $crypt->decrypt($legacy),
+            'A sodium payload must keep decrypting now that openssl is the default writer'
+        );
     }
 
     /**
@@ -400,11 +420,17 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
 
         $encrypted = $encrypt->invoke($crypt, $plaintext);
 
-        $this->assertStringStartsWith(WP_Setting_Encryption::OPENSSL_PREFIX_V2, $encrypted,
-            'openssl payloads must carry the format marker so decrypt() can dispatch on it');
+        $this->assertStringStartsWith(
+            WP_Setting_Encryption::OPENSSL_PREFIX_V2,
+            $encrypted,
+            'openssl payloads must carry the format marker so decrypt() can dispatch on it'
+        );
         $this->assertNotSame($plaintext, $encrypted);
-        $this->assertSame($plaintext, $crypt->decrypt($encrypted),
-            'decrypt() should route a prefixed payload to the openssl path');
+        $this->assertSame(
+            $plaintext,
+            $crypt->decrypt($encrypted),
+            'decrypt() should route a prefixed payload to the openssl path'
+        );
     }
 
     /**
@@ -425,14 +451,20 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             return [$encrypted, $crypt->decrypt($encrypted)];
         });
 
-        $this->assertStringStartsWith(WP_Setting_Encryption::OPENSSL_PREFIX_V2, $encrypted,
-            'Without sodium, encrypt() should produce an openssl payload');
+        $this->assertStringStartsWith(
+            WP_Setting_Encryption::OPENSSL_PREFIX_V2,
+            $encrypted,
+            'Without sodium, encrypt() should produce an openssl payload'
+        );
         $this->assertSame($plaintext, $decrypted);
 
         // The payload stays readable once sodium is back — the prefix pins the format.
         $crypt = new WP_Setting_Encryption('TEST_NOSODIUM_KEY', 'TEST_NOSODIUM_NONCE');
-        $this->assertSame($plaintext, $crypt->decrypt($encrypted),
-            'openssl payloads must remain readable on a build that also has sodium');
+        $this->assertSame(
+            $plaintext,
+            $crypt->decrypt($encrypted),
+            'openssl payloads must remain readable on a build that also has sodium'
+        );
     }
 
     /**
@@ -443,8 +475,10 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
     {
         $caught = wp_settings_test_without_extension('sodium', function () {
             return wp_settings_test_without_extension('openssl', function () {
-                $this->assertFalse(WP_Setting_Encryption::is_available(),
-                    'is_available() should report false when neither backend is present');
+                $this->assertFalse(
+                    WP_Setting_Encryption::is_available(),
+                    'is_available() should report false when neither backend is present'
+                );
 
                 $crypt = new WP_Setting_Encryption('TEST_NOEXT_KEY', 'TEST_NOEXT_NONCE');
 
@@ -458,10 +492,15 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             });
         });
 
-        $this->assertInstanceOf(\Exception::class, $caught,
-            'encrypt() should throw an \Exception subclass so callers catching \Exception still degrade');
-        $this->assertTrue(WP_Setting_Encryption::is_available(),
-            'is_available() should report true again once the stub is lifted');
+        $this->assertInstanceOf(
+            \Exception::class,
+            $caught,
+            'encrypt() should throw an \Exception subclass so callers catching \Exception still degrade'
+        );
+        $this->assertTrue(
+            WP_Setting_Encryption::is_available(),
+            'is_available() should report true again once the stub is lifted'
+        );
     }
 
     /**
@@ -569,8 +608,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         // throws internally, and the wrapper must hand back what it was given.
         $garbage = 'not-actually-encrypted';
 
-        $this->assertSame($garbage, @\BGoewert\WP_Settings\WP_Setting::decrypt($garbage),
-            'decrypt() should return the original value when decryption fails');
+        $this->assertSame(
+            $garbage,
+            @\BGoewert\WP_Settings\WP_Setting::decrypt($garbage),
+            'decrypt() should return the original value when decryption fails'
+        );
     }
 
     /**
@@ -599,8 +641,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             \BGoewert\WP_Settings\WP_Setting::try_decrypt('not-actually-encrypted');
             $this->fail('try_decrypt() should have thrown');
         } catch (\RuntimeException $e) {
-            $this->assertInstanceOf(\Throwable::class, $e->getPrevious(),
-                'the underlying failure should be kept as the previous exception');
+            $this->assertInstanceOf(
+                \Throwable::class,
+                $e->getPrevious(),
+                'the underlying failure should be kept as the previous exception'
+            );
         }
     }
 
@@ -723,8 +768,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             fn() => new WP_Setting_Encryption('TEST_ENC_KEY_NULLVAL', 'TEST_ENC_NONCE_NULLVAL')
         );
 
-        $this->assertSame([], $notices,
-            'Instantiating with a null-valued key/nonce constant must not raise a PHP deprecation notice.');
+        $this->assertSame(
+            [],
+            $notices,
+            'Instantiating with a null-valued key/nonce constant must not raise a PHP deprecation notice.'
+        );
 
         $reflection = new ReflectionClass($crypt);
         $key_property = $reflection->getProperty('key');
@@ -732,10 +780,14 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $nonce_property = $reflection->getProperty('nonce');
         $nonce_property->setAccessible(true);
 
-        $this->assertIsString($key_property->getValue($crypt),
-            'get_default_key() must return a string, never null.');
-        $this->assertIsString($nonce_property->getValue($crypt),
-            'get_default_nonce() must return a string, never null.');
+        $this->assertIsString(
+            $key_property->getValue($crypt),
+            'get_default_key() must return a string, never null.'
+        );
+        $this->assertIsString(
+            $nonce_property->getValue($crypt),
+            'get_default_nonce() must return a string, never null.'
+        );
     }
 
     /**
@@ -754,8 +806,11 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
             fn() => new WP_Setting_Encryption('TEST_ENC_KEY_MISSING', 'TEST_ENC_NONCE_MISSING')
         );
 
-        $this->assertSame([], $notices,
-            'Instantiating with no config file and no key/nonce constants defined must not raise a PHP deprecation notice.');
+        $this->assertSame(
+            [],
+            $notices,
+            'Instantiating with no config file and no key/nonce constants defined must not raise a PHP deprecation notice.'
+        );
 
         $reflection = new ReflectionClass($crypt);
         $key_property = $reflection->getProperty('key');
@@ -763,10 +818,14 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
         $nonce_property = $reflection->getProperty('nonce');
         $nonce_property->setAccessible(true);
 
-        $this->assertIsString($key_property->getValue($crypt),
-            'get_default_key() must return a string even when nothing is configured.');
-        $this->assertIsString($nonce_property->getValue($crypt),
-            'get_default_nonce() must return a string even when nothing is configured.');
+        $this->assertIsString(
+            $key_property->getValue($crypt),
+            'get_default_key() must return a string even when nothing is configured.'
+        );
+        $this->assertIsString(
+            $nonce_property->getValue($crypt),
+            'get_default_nonce() must return a string even when nothing is configured.'
+        );
     }
 
     /**
@@ -794,10 +853,15 @@ class WPSettingEncryptionTest extends WP_Settings_TestCase
                 fn() => $method->invoke($target, null)
             );
 
-            $this->assertSame([], $notices,
-                "{$name}(null) must not raise a PHP deprecation notice.");
-            $this->assertIsString($result,
-                "{$name}(null) must return a string, never null.");
+            $this->assertSame(
+                [],
+                $notices,
+                "{$name}(null) must not raise a PHP deprecation notice."
+            );
+            $this->assertIsString(
+                $result,
+                "{$name}(null) must return a string, never null."
+            );
         }
     }
 
