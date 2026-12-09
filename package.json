@@ -29,5 +29,11 @@
     "test:e2e:ui": "wpbt-playwright test --ui",
     "lint:php": "wpbt-phpcs",
     "lint:php:fix": "wpbt-phpcbf"
+  },
+  "wpbt": {
+    "phpcsStubs": [
+      "tests/bootstrap.php",
+      "tests/namespace-stubs.php"
+    ]
   }
 }

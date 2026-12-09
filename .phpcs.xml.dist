@@ -107,26 +107,38 @@
     <rule ref="PSR1.Classes.ClassDeclaration">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
     <rule ref="PSR1.Methods.CamelCapsMethodName">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
     <rule ref="Squiz.Classes.ValidClassName">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
     <rule ref="WordPress.WP.GlobalVariablesOverride">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
     <rule ref="WordPress.Security">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
     <rule ref="WordPress.DB">
         <exclude-pattern>/tests/stubs\.php$</exclude-pattern>
         <exclude-pattern>/tests/stubs/</exclude-pattern>
+        <exclude-pattern>/tests/bootstrap\.php$</exclude-pattern>
+        <exclude-pattern>/tests/namespace-stubs\.php$</exclude-pattern>
     </rule>
 
 </ruleset>
