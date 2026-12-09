@@ -20,6 +20,9 @@ if (class_exists('BGoewert\\WP_Settings\\WP_Settings_Key_Migration')) {
  */
 class WP_Settings_Key_Migration
 {
+    /** Notices are escaped as they are built, then wrap names in <code>; nothing else is expected. */
+    private const INLINE_HTML = array('code' => array());
+
     /** Text domains whose staged values this request already checked. */
     private static $applied = array();
 
@@ -320,7 +323,7 @@ class WP_Settings_Key_Migration
             '<code>NONCE_KEY</code>'
         );
 
-        echo '<div class="notice notice-warning"><p>' . $intro . '</p><p>' . $rotation . '</p>';
+        echo '<div class="notice notice-warning"><p>' . \wp_kses($intro, self::INLINE_HTML) . '</p><p>' . \wp_kses($rotation, self::INLINE_HTML) . '</p>';
         echo '<form method="post" action="' . \esc_url(\admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="' . \esc_attr($this->action()) . '">';
         \wp_nonce_field($this->action());
@@ -348,7 +351,7 @@ class WP_Settings_Key_Migration
             '<code>wp-config.php</code>'
         );
 
-        echo '<div class="notice notice-warning"><p>' . $message . '</p><pre>' . \esc_html($lines) . '</pre></div>';
+        echo '<div class="notice notice-warning"><p>' . \wp_kses($message, self::INLINE_HTML) . '</p><pre>' . \esc_html($lines) . '</pre></div>';
     }
 
     /**
@@ -362,7 +365,7 @@ class WP_Settings_Key_Migration
             /* translators: %s: option name */
             : sprintf(\esc_html__('Nothing was migrated: %s could not be decrypted. Re-enter it, then try again.', $this->text_domain), '<code>' . \esc_html($option) . '</code>');
 
-        echo '<div class="notice notice-error"><p>' . $message . '</p></div>';
+        echo '<div class="notice notice-error"><p>' . \wp_kses($message, self::INLINE_HTML) . '</p></div>';
     }
 
     /**
@@ -376,7 +379,7 @@ class WP_Settings_Key_Migration
                 \esc_html__('%s now encrypts its settings with the WordPress salts.', $this->text_domain),
                 \esc_html($this->plugin_name)
             );
-            echo '<div class="notice notice-success is-dismissible"><p>' . $message . '</p></div>';
+            echo '<div class="notice notice-success is-dismissible"><p>' . \wp_kses($message, self::INLINE_HTML) . '</p></div>';
             return;
         }
 
@@ -386,7 +389,7 @@ class WP_Settings_Key_Migration
             \esc_html($this->plugin_name),
             '<code>' . \esc_html(implode(', ', $failed)) . '</code>'
         );
-        echo '<div class="notice notice-error"><p>' . $message . '</p></div>';
+        echo '<div class="notice notice-error"><p>' . \wp_kses($message, self::INLINE_HTML) . '</p></div>';
     }
 
     /**

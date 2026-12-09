@@ -343,7 +343,7 @@ class WP_Settings_Table
             case 'bulk':
                 $this->handle_bulk($_POST);
                 if ($this->logger !== null) {
-                    $this->logger->info('Settings table bulk action applied', array('table' => $this->id, 'tab' => $this->tab, 'action' => $_POST['bulk_action'] ?? ''));
+                    $this->logger->info('Settings table bulk action applied', array('table' => $this->id, 'tab' => $this->tab, 'action' => \sanitize_key(\wp_unslash($_POST['bulk_action'] ?? ''))));
                 }
                 $this->redirect_with_notice('saved');
                 break;
@@ -403,7 +403,7 @@ class WP_Settings_Table
             case 'bulk':
                 $this->handle_bulk($_POST);
                 if ($this->logger !== null) {
-                    $this->logger->info('Settings table bulk action applied via AJAX', array('table' => $this->id, 'action' => $_POST['bulk_action'] ?? ''));
+                    $this->logger->info('Settings table bulk action applied via AJAX', array('table' => $this->id, 'action' => \sanitize_key(\wp_unslash($_POST['bulk_action'] ?? ''))));
                 }
                 \wp_send_json_success();
                 break;
@@ -623,7 +623,8 @@ class WP_Settings_Table
                 echo '<th scope="row" class="check-column"><label class="screen-reader-text" for="' . \esc_attr($select_id) . '">' . \esc_html($select_label) . '</label><input type="checkbox" name="selected[]" id="' . \esc_attr($select_id) . '" value="' . \esc_attr($row_id) . '"></th>';
                 foreach ($this->columns as $column) {
                     $cell = $this->render_cell($column, $row, $row_id);
-                    echo '<td>' . $cell . '</td>';
+                    // render_cell() escapes stored values; a column's render callback returns HTML by contract.
+                    echo '<td>' . $cell . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 }
                 echo '<td class="wps-actions">';
                 $edit_url = '?page=' . rawurlencode($page_slug) . '&tab=' . rawurlencode($active_tab) . '&edit=' . rawurlencode($row_id);
@@ -782,11 +783,9 @@ class WP_Settings_Table
 
                 // Render children inside fieldset.
                 foreach ($field->children as $child) {
-                    $row_attrs = 'data-field="' . \esc_attr($child->name) . '"';
-                    if ($child->has_conditions()) {
-                        $row_attrs .= ' data-conditions="' . \esc_attr($child->get_conditions_json()) . '"';
-                    }
-                    echo '<div style="margin: 10px 0;" ' . $row_attrs . '>';
+                    echo '<div style="margin: 10px 0;" ';
+                    $this->render_field_attrs($child);
+                    echo '>';
                     echo '<label for="' . \esc_attr($child->name) . '" style="display: block; font-weight: 600; margin-bottom: 5px;">' . \esc_html($child->title) . '</label>';
                     $child->render_unbound(null, $child->name, $child->name);
                     echo '</div>';
@@ -797,10 +796,10 @@ class WP_Settings_Table
             } elseif ($field->type === 'advanced' && !empty($field->children)) {
                 // Handle advanced fields with children.
                 $collapsed = $field->args['collapsed'] ?? true;
-                $open_attr = $collapsed ? '' : ' open';
 
                 echo '<tr><td colspan="2">';
-                echo '<details style="margin-top: 20px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;"' . $open_attr . '>';
+                echo '<details style="margin-top: 20px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;"';
+                echo $collapsed ? '>' : ' open>';
                 echo '<summary style="cursor: pointer; font-weight: 600; font-size: 14px;">' . \esc_html($field->title) . '</summary>';
                 echo '<div style="margin-top: 15px; padding-left: 10px;">';
 
@@ -810,11 +809,9 @@ class WP_Settings_Table
 
                 // Render children inside advanced field.
                 foreach ($field->children as $child) {
-                    $row_attrs = 'data-field="' . \esc_attr($child->name) . '"';
-                    if ($child->has_conditions()) {
-                        $row_attrs .= ' data-conditions="' . \esc_attr($child->get_conditions_json()) . '"';
-                    }
-                    echo '<div style="margin: 10px 0;" ' . $row_attrs . '>';
+                    echo '<div style="margin: 10px 0;" ';
+                    $this->render_field_attrs($child);
+                    echo '>';
                     echo '<label for="' . \esc_attr($child->name) . '" style="display: block; font-weight: 600; margin-bottom: 5px;">' . \esc_html($child->title) . '</label>';
                     $child->render_unbound(null, $child->name, $child->name);
                     echo '</div>';
@@ -824,11 +821,9 @@ class WP_Settings_Table
                 echo '</td></tr>';
             } else {
                 // Regular field rendering.
-                $row_attrs = 'data-field="' . \esc_attr($field->name) . '"';
-                if ($field->has_conditions()) {
-                    $row_attrs .= ' data-conditions="' . \esc_attr($field->get_conditions_json()) . '"';
-                }
-                echo '<tr ' . $row_attrs . '>';
+                echo '<tr ';
+                $this->render_field_attrs($field);
+                echo '>';
                 echo '<th scope="row"><label for="' . \esc_attr($field->name) . '">' . \esc_html($field->title) . '</label></th>';
                 echo '<td>';
                 $field->render_unbound(null, $field->name, $field->name);
@@ -845,6 +840,19 @@ class WP_Settings_Table
         echo '</form>';
         echo '</div>';
         echo '</div>';
+    }
+
+    /**
+     * Print the data attributes the conditional-field script finds a field's row by.
+     *
+     * @param WP_Setting $field Field or child field.
+     */
+    private function render_field_attrs($field): void
+    {
+        echo 'data-field="' . \esc_attr($field->name) . '"';
+        if ($field->has_conditions()) {
+            echo ' data-conditions="' . \esc_attr($field->get_conditions_json()) . '"';
+        }
     }
 
     /**
@@ -878,11 +886,9 @@ class WP_Settings_Table
                 // Render children inside fieldset.
                 foreach ($field->children as $child) {
                     $value = $edit_row[$child->name] ?? null;
-                    $row_attrs = 'data-field="' . \esc_attr($child->name) . '"';
-                    if ($child->has_conditions()) {
-                        $row_attrs .= ' data-conditions="' . \esc_attr($child->get_conditions_json()) . '"';
-                    }
-                    echo '<div style="margin: 10px 0;" ' . $row_attrs . '>';
+                    echo '<div style="margin: 10px 0;" ';
+                    $this->render_field_attrs($child);
+                    echo '>';
                     echo '<label for="' . \esc_attr($child->name) . '" style="display: block; font-weight: 600; margin-bottom: 5px;">' . \esc_html($child->title) . '</label>';
                     $child->render_unbound($value, $child->name, $child->name);
                     echo '</div>';
@@ -893,10 +899,10 @@ class WP_Settings_Table
             } elseif ($field->type === 'advanced' && !empty($field->children)) {
                 // Handle advanced fields with children.
                 $collapsed = $field->args['collapsed'] ?? true;
-                $open_attr = $collapsed ? '' : ' open';
 
                 echo '<tr><td colspan="2">';
-                echo '<details style="margin-top: 20px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;"' . $open_attr . '>';
+                echo '<details style="margin-top: 20px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px;"';
+                echo $collapsed ? '>' : ' open>';
                 echo '<summary style="cursor: pointer; font-weight: 600; font-size: 14px;">' . \esc_html($field->title) . '</summary>';
                 echo '<div style="margin-top: 15px; padding-left: 10px;">';
 
@@ -907,11 +913,9 @@ class WP_Settings_Table
                 // Render children inside advanced field.
                 foreach ($field->children as $child) {
                     $value = $edit_row[$child->name] ?? null;
-                    $row_attrs = 'data-field="' . \esc_attr($child->name) . '"';
-                    if ($child->has_conditions()) {
-                        $row_attrs .= ' data-conditions="' . \esc_attr($child->get_conditions_json()) . '"';
-                    }
-                    echo '<div style="margin: 10px 0;" ' . $row_attrs . '>';
+                    echo '<div style="margin: 10px 0;" ';
+                    $this->render_field_attrs($child);
+                    echo '>';
                     echo '<label for="' . \esc_attr($child->name) . '" style="display: block; font-weight: 600; margin-bottom: 5px;">' . \esc_html($child->title) . '</label>';
                     $child->render_unbound($value, $child->name, $child->name);
                     echo '</div>';
@@ -922,11 +926,9 @@ class WP_Settings_Table
             } else {
                 // Regular field rendering.
                 $value = $edit_row[$field->name] ?? null;
-                $row_attrs = 'data-field="' . \esc_attr($field->name) . '"';
-                if ($field->has_conditions()) {
-                    $row_attrs .= ' data-conditions="' . \esc_attr($field->get_conditions_json()) . '"';
-                }
-                echo '<tr ' . $row_attrs . '>';
+                echo '<tr ';
+                $this->render_field_attrs($field);
+                echo '>';
                 echo '<th scope="row"><label for="' . \esc_attr($field->name) . '">' . \esc_html($field->title) . '</label></th>';
                 echo '<td>';
                 $field->render_unbound($value, $field->name, $field->name);
