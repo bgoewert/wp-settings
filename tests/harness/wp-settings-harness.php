@@ -10,6 +10,8 @@
 
 declare(strict_types=1);
 
+namespace BGoewert\WP_Settings\Tests;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings;
 use BGoewert\WP_Settings\WP_Settings_Table;

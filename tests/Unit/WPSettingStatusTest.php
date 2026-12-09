@@ -1,6 +1,9 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
+use WP_Settings_TestCase;
 
 /**
  * A `status` row: a derived reading shown as text, with nothing stored.

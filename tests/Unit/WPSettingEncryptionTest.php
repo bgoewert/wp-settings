@@ -1,6 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting_Encryption;
+use ReflectionClass;
+use WP_Settings_TestCase;
 
 /**
  * Tests for WP_Setting_Encryption class

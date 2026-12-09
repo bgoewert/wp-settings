@@ -1,6 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Settings_Email;
+use InvalidArgumentException;
+use WP_Settings_TestCase;
 
 /**
  * An email composed from a template and sent, or previewed, through the site's mail filter.

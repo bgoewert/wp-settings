@@ -28,7 +28,7 @@ function serverRender(subject, body) {
 	const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
 	const json = wp(
 		'eval',
-		`echo wp_json_encode(WP_Settings_Harness::notice_email(base64_decode('${b64(subject)}'), base64_decode('${b64(body)}'))->render());`,
+		`echo wp_json_encode(\\BGoewert\\WP_Settings\\Tests\\WP_Settings_Harness::notice_email(base64_decode('${b64(subject)}'), base64_decode('${b64(body)}'))->render());`,
 	);
 	return JSON.parse(json.slice(json.indexOf('{')));
 }

@@ -1,7 +1,11 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings;
+use ReflectionClass;
+use WP_Settings_TestCase;
 
 // ---------------------------------------------------------------------------
 // Test subclasses

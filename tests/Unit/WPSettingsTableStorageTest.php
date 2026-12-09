@@ -1,10 +1,13 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings_Table;
 use BGoewert\WP_Settings\WP_Settings_Table_Custom_Table_Storage;
 use BGoewert\WP_Settings\WP_Settings_Table_Option_Storage;
 use BGoewert\WP_Settings\WP_Settings_Table_Storage;
+use WP_Settings_TestCase;
 
 /**
  * Adapter that records what the table asked it to do.

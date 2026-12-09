@@ -1,7 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use PHPUnit\Framework\Attributes\DataProvider;
+use WP_Settings_TestCase;
 
 /**
  * A field declared `disabled`: rendered inert, its stored value kept on save.

@@ -6,6 +6,7 @@ namespace BGoewert\WP_Settings\Tests\Integration;
 
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings_Email;
+use BGoewert\WP_Settings\Tests\WP_Settings_Harness;
 use PHPUnit\Framework\Attributes\Group;
 use Seiler\Test\IntegrationTestCase;
 
@@ -50,7 +51,7 @@ final class EmailTest extends IntegrationTestCase
 
     public function test_send_mails_the_site_wrapped_message_render_returns(): void
     {
-        $email   = \WP_Settings_Harness::notice_email('{event_title}: moved', "Hi {attendee_name},\n\nSee https://example.com.");
+        $email   = WP_Settings_Harness::notice_email('{event_title}: moved', "Hi {attendee_name},\n\nSee https://example.com.");
         $context = ['event_title' => 'Fall Expo', 'attendee_name' => 'Sam'];
 
         $this->assertTrue($email->send('sam@example.com', $context));
@@ -70,7 +71,7 @@ final class EmailTest extends IntegrationTestCase
         add_filter('pre_wp_mail', $refuse, 20);
 
         try {
-            $this->assertFalse(\WP_Settings_Harness::notice_email('S', 'B')->send('sam@example.com', []));
+            $this->assertFalse(WP_Settings_Harness::notice_email('S', 'B')->send('sam@example.com', []));
         } finally {
             remove_filter('pre_wp_mail', $refuse, 20);
         }
@@ -92,7 +93,7 @@ final class EmailTest extends IntegrationTestCase
         try {
             ob_start();
             (new WP_Setting('notice_preview', 'Notice Preview', 'email_preview', 'mail', 'mail', null, null, false, null, null, [
-                'email' => static fn() => \WP_Settings_Harness::notice_email('S', (string) get_option('wp_settings_harness_notice_body')),
+                'email' => static fn() => WP_Settings_Harness::notice_email('S', (string) get_option('wp_settings_harness_notice_body')),
             ]))->init_email_preview();
             $markup = (string) ob_get_clean();
         } finally {

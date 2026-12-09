@@ -1,7 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings;
+use WP_Settings_TestCase;
 
 class Test_WP_Settings_Advanced_Fields extends WP_Settings
 {

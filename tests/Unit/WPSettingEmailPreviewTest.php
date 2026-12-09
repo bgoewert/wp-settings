@@ -1,7 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings_Email;
+use WP_Settings_TestCase;
 
 /**
  * An `email_preview` row: an email shown as it will be sent, with nothing stored.

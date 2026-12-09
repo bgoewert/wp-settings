@@ -1,6 +1,9 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
+use WP_Settings_TestCase;
 
 /**
  * Buttons a field declares through `actions`, and the forms they submit.

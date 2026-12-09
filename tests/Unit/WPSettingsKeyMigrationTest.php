@@ -1,9 +1,12 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Setting_Encryption;
 use BGoewert\WP_Settings\WP_Settings;
 use BGoewert\WP_Settings\WP_Settings_Key_Migration;
+use WP_Settings_TestCase;
 
 class Test_WP_Settings_Key_Migration_Page extends WP_Settings
 {

@@ -51,6 +51,11 @@
     <!-- No plugin header to derive this from; composer.json requires PHP ^8.0. -->
     <config name="testVersion" value="8.0-"/>
 
+    <!-- A unit test's doubles sit beside the one test file that drives them; none is shared. -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
+        <exclude-pattern>/tests/Unit/</exclude-pattern>
+    </rule>
+
     <!-- WordPress: security, DB safety, escaping, nonces -->
     <rule ref="WordPress.Security"/>
     <rule ref="WordPress.DB"/>

@@ -1,7 +1,12 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings_Table;
+use DOMDocument;
+use DOMXPath;
+use WP_Settings_TestCase;
 
 class Test_WP_Settings_Table extends WP_Settings_Table
 {

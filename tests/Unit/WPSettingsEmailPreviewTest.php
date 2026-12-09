@@ -1,7 +1,10 @@
 <?php
 
+namespace BGoewert\WP_Settings\Tests\Unit;
+
 use BGoewert\WP_Settings\WP_Settings_Email;
 use PHPUnit\Framework\Attributes\DataProvider;
+use WP_Settings_TestCase;
 
 require_once __DIR__ . '/WPSettingsEmailTest.php';
 
