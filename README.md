@@ -772,6 +772,56 @@ Rows are stored in the order they appear: `[['label' => 'Name', 'type' => 'text'
 
 `'reorder' => true` adds an up/down button pair to every row, which is the affordance a keyboard reaches without a pointer. The move that would take a row nowhere is disabled, each button is named `Move row {n} up`/`down` from the row's position, and the position, the cell names and the visible counter are all rebuilt after a move the same way they are after an add or remove. `'numbered_rows' => true` shows the counter; both default off, and a repeater that asks for neither renders exactly as before.
 
+## Block Editor Fields
+
+A `WP_Editor_Field` puts a control for one post meta key or one taxonomy in the block editor. wp-settings registers the meta for REST, renders the control, and enforces `required`, so a plugin declares the field and writes no JavaScript:
+
+```php
+use BGoewert\WP_Settings\WP_Editor_Field;
+
+new WP_Editor_Field(array(
+    'post_type' => 'my-ticket',
+    'taxonomy'  => 'my-ticket-section', // or 'meta' => '_my_key'
+    'type'      => 'single_term',
+    'label'     => __('Section', 'my-plugin'),
+    'placement' => 'summary',
+    'required'  => 'publish',
+));
+
+new WP_Editor_Field(array(
+    'post_type' => 'my-ticket',
+    'meta'      => '_my_ticket_priority',
+    'type'      => 'select',
+    'label'     => __('Priority', 'my-plugin'),
+    'panel'     => __('Ticket details', 'my-plugin'),
+    'options'   => array('low' => __('Low', 'my-plugin'), 'high' => __('High', 'my-plugin')),
+));
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `post_type` | The post type whose editor shows the field. Required. |
+| `meta` / `taxonomy` | Where the value is stored. Exactly one. |
+| `type` | `single_term` for a taxonomy; `text`, `number`, `toggle`, `select` or `media` (an attachment id; anything else is stored as 0) for meta. |
+| `label` | The control's label, and the summary row's. Required. |
+| `placement` | `panel` (default), a document settings panel, or `summary`, a row in the post summary laid out as Status, whose edit button opens the control in a popover. |
+| `panel` | The panel's title. Fields naming the same panel share it. Defaults to `label`. |
+| `required` | `publish` to refuse a publish without a value. Defaults to `false`. |
+| `options` | `value => label` for `select`. A value not listed is stored as empty. |
+| `help` | Text under the control. |
+| `message` | What a refused publish says. Defaults to "{label} is required to publish." |
+| `text_domain` | The domain the default messages are translated in. Defaults to `WP_Setting::$text_domain`. |
+
+Declare a taxonomy's field before registering the taxonomy, which lets the field add `show_in_rest`. A taxonomy that is not public is never opened; register it with `show_in_rest` yourself if its terms may be listed. A taxonomy not in REST raises `_doing_it_wrong()` and gets no control. Meta is registered as single, with a sanitizer for its type, readable in REST only in the edit context, and writable by anyone who can edit the post.
+
+`single_term` removes core's checklist panel for the taxonomy and always writes at most one term. A publish carrying two is refused whether or not the field is required: picking one would file the post under whichever term sorts last.
+
+A required field is labeled "(Required)" and also appears in the pre-publish panel. A save whose status would be `publish`, `future` or `private` without the value is refused: through REST with a 400 and nothing written, so the author's edits stay in the editor; any other save, such as the classic editor's, is stored as a draft and the message shown as an admin notice. Outside REST, the value is read from `tax_input` or `meta_input` when the save carries one, else from the stored post. Zero counts as no value, since REST reports an unset integer as 0. A value the field would not store, such as a select value not in `options`, text that is only markup, or a media id that is no attachment, counts as no value too.
+
+Nothing is red until a publish is refused. The field then shows the message in core's error color with an error icon until it has a value. The color is core's `--wpds-color-foreground-content-error-weak` design token, falling back to its `#cc1818`, and one stylesheet carries the look for every plugin.
+
+The script and its config are keyed by the library's namespace, so two plugins with scoped copies of wp-settings each load their own.
+
 ## Testing
 
 Three suites, three things they can prove.

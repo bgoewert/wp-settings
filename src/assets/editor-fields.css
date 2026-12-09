@@ -1,0 +1,69 @@
+/*
+ * The required/invalid look for every plugin's editor fields, in one place.
+ *
+ * Core's validated controls hash their class names, so the contract taken from them is the design
+ * token their invalid state reads. The literal is that token's value, for a core without it.
+ */
+
+/* The slot wraps the row in a flex PanelRow; the row itself lays out as core's. */
+.wp-settings-editor-field-row {
+	display: block;
+}
+
+.wp-settings-editor-field__popover .components-popover__content {
+	min-width: 320px;
+	padding: 16px;
+}
+
+.wp-settings-editor-field + .wp-settings-editor-field {
+	margin-top: 16px;
+}
+
+.wp-settings-editor-field__indicator {
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	margin: 8px 0 0;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.wp-settings-editor-field__indicator.is-invalid {
+	color: var(--wpds-color-foreground-content-error-weak, #cc1818);
+}
+
+.dataforms-layouts-panel__field-control .wp-settings-editor-field__indicator {
+	margin: 0;
+	align-items: center;
+	font-size: inherit;
+}
+
+.wp-settings-editor-field__indicator-icon {
+	flex-shrink: 0;
+}
+
+.wp-settings-editor-field.is-invalid select,
+.wp-settings-editor-field.is-invalid input[type="text"],
+.wp-settings-editor-field.is-invalid input[type="number"] {
+	border-color: var(--wpds-color-foreground-content-error-weak, #cc1818);
+}
+
+.wp-settings-editor-field__label {
+	display: block;
+	margin-bottom: 8px;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.wp-settings-editor-field__media-preview {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin-bottom: 8px;
+}
+
+.wp-settings-editor-field__media .components-button + .components-button {
+	margin-left: 8px;
+}

@@ -15,6 +15,7 @@ namespace BGoewert\WP_Settings\Tests;
 use BGoewert\WP_Settings\WP_Setting;
 use BGoewert\WP_Settings\WP_Settings;
 use BGoewert\WP_Settings\WP_Settings_Table;
+use BGoewert\WP_Settings\WP_Editor_Field;
 use BGoewert\WP_Settings\WP_Settings_Email;
 
 if (!defined('ABSPATH')) {
@@ -463,3 +464,50 @@ add_action('admin_footer', static function (): void {
 
 // Exposed so the integration suite can render a field without re-declaring it.
 $GLOBALS['wp_settings_harness'] = new WP_Settings_Harness();
+
+// A post type carrying editor fields: a required one-term section in the summary,
+// and a panel of meta fields. Declared before the taxonomy is registered, which is
+// what lets the field open it to REST.
+new WP_Editor_Field(array(
+    'post_type'   => 'wps_ticket',
+    'taxonomy'    => 'wps_section',
+    'type'        => 'single_term',
+    'label'       => 'Section',
+    'placement'   => 'summary',
+    'required'    => 'publish',
+    'text_domain' => WP_Settings_Harness::TEXT_DOMAIN,
+));
+
+$wp_settings_harness_ticket_fields = array(
+    array('meta' => '_wps_ticket_priority', 'type' => 'select', 'label' => 'Priority', 'required' => 'publish', 'options' => array('low' => 'Low', 'high' => 'High')),
+    array('meta' => '_wps_ticket_reference', 'type' => 'text', 'label' => 'Reference'),
+    array('meta' => '_wps_ticket_seats', 'type' => 'number', 'label' => 'Seats'),
+    array('meta' => '_wps_ticket_urgent', 'type' => 'toggle', 'label' => 'Urgent'),
+    array('meta' => '_wps_ticket_cover', 'type' => 'media', 'label' => 'Cover image'),
+);
+foreach ($wp_settings_harness_ticket_fields as $wp_settings_harness_field) {
+    new WP_Editor_Field($wp_settings_harness_field + array(
+        'post_type'   => 'wps_ticket',
+        'panel'       => 'Ticket details',
+        'text_domain' => WP_Settings_Harness::TEXT_DOMAIN,
+    ));
+}
+
+add_action('init', static function (): void {
+    register_post_type('wps_ticket', array(
+        'label'        => 'Tickets',
+        'public'       => true,
+        'show_in_rest' => true,
+        'supports'     => array('title', 'editor'),
+    ));
+    register_taxonomy('wps_section', 'wps_ticket', array(
+        'label'        => 'Sections',
+        'hierarchical' => true,
+    ));
+
+    foreach (array('Hardware', 'Software') as $wp_settings_harness_term) {
+        if (!term_exists($wp_settings_harness_term, 'wps_section')) {
+            wp_insert_term($wp_settings_harness_term, 'wps_section');
+        }
+    }
+});

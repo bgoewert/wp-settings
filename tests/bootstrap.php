@@ -175,6 +175,20 @@ if (!function_exists("add_action")) {
     }
 }
 
+if (!function_exists("did_action")) {
+    function did_action($hook)
+    {
+        return 0;
+    }
+}
+
+if (!function_exists("absint")) {
+    function absint($maybeint)
+    {
+        return abs((int) $maybeint);
+    }
+}
+
 if (!function_exists("add_filter")) {
     function add_filter($hook, $callback, $priority = 10, $accepted_args = 1)
     {

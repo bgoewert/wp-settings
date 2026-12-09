@@ -2,7 +2,7 @@
 
 ### Requirement: An editor field is declared in PHP
 
-A `WP_Settings_Editor_Field` SHALL take a post type, exactly one of a `meta` key or a `taxonomy`, a `type` and a `label`. A meta field SHALL be readable and writable through the post's REST endpoint by a user who can edit the post, and SHALL store only values its type allows. A taxonomy declared before it is registered SHALL be shown in REST.
+A `WP_Editor_Field` SHALL take a post type, exactly one of a `meta` key or a `taxonomy`, a `type` and a `label`. A meta field SHALL be readable through the post's REST endpoint only in the edit context, writable by a user who can edit the post, and SHALL store only values its type allows. A public taxonomy declared before it is registered SHALL be shown in REST; a taxonomy that is not public SHALL NOT be.
 
 #### Scenario: A select field is written through REST
 
@@ -16,12 +16,12 @@ A `WP_Settings_Editor_Field` SHALL take a post type, exactly one of a `meta` key
 
 ### Requirement: A field renders where it is placed
 
-A `summary` field SHALL render as a row above Status in the post summary, showing its current value as a link-styled button that opens the control in a popover. A `panel` field SHALL render in a document settings panel titled by its `panel` argument, or its label; fields naming the same panel SHALL share it.
+A `summary` field SHALL render as a row in the post summary, laid out as core's Status row, showing its current value and an edit button that opens the control in a popover. A `panel` field SHALL render in a document settings panel titled by its `panel` argument, or its label; fields naming the same panel SHALL share it.
 
 #### Scenario: A summary row
 
 - **WHEN** an author opens a post whose type has a summary field
-- **THEN** the field's row sits above Status, and pressing its value opens a popover holding the control
+- **THEN** the field's row reads as Status does, and pressing its edit button opens a popover holding the control
 
 ### Requirement: A single-term field holds one term
 
@@ -51,6 +51,11 @@ A field with `required` set to `publish` SHALL make the server refuse a save who
 - **WHEN** a post is published outside REST without a required field's value
 - **THEN** it is stored as a draft and the next admin screen says why
 
+#### Scenario: A value the field would not store
+
+- **WHEN** a post is published with a required value its type discards, such as a select value not in its options, text that is only markup, or a media id that is no attachment
+- **THEN** the publish is refused as if the value were missing
+
 ### Requirement: A refused field shows it is invalid
 
 A required field's control SHALL be labeled with "(Required)". It SHALL NOT show as invalid until a publish is refused for it; it SHALL then show the refusal message in core's error color with an error icon, and SHALL stop when it has a value. A required field SHALL also render in the pre-publish panel.
@@ -58,7 +63,7 @@ A required field's control SHALL be labeled with "(Required)". It SHALL NOT show
 #### Scenario: A refused publish
 
 - **WHEN** an author publishes a post without a required field's value
-- **THEN** the pre-publish panel carries the field's control, and the field shows the message in red with an error icon until a value is chosen
+- **THEN** the pre-publish panel carries the field's control, and the field shows the message in red with an error icon until a value is chosen, and the post's status reads as the server kept it
 
 #### Scenario: Core renames its error color
 

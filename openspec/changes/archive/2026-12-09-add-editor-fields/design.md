@@ -20,9 +20,9 @@ WordPress 7.2 ships core's validated controls with hashed CSS-module class names
 
 ## Decisions
 
-**Field types.** `single_term` (taxonomy only), and `text`, `number`, `toggle`, `select`, `media` (meta only), covering the four consuming panels. Meta is registered with `register_post_meta()`, `single`, `show_in_rest`, a type-matched sanitizer (`select` keeps only a declared option, `media` and `number` cast to integer), and an `auth_callback` of `edit_post` on the post, which a protected `_` key otherwise denies. `custom-fields` support is added to the post type, since REST omits meta without it. An unknown type, a type on the wrong storage, or both `meta` and `taxonomy`, throws `InvalidArgumentException`.
+**Field types.** `single_term` (taxonomy only), and `text`, `number`, `toggle`, `select`, `media` (meta only), covering the four consuming panels. Meta is registered with `register_post_meta()`, `single`, `show_in_rest` in the edit context only (a public post's view would otherwise publish it), a type-matched sanitizer (`select` keeps only a declared option, `media` and `number` cast to integer), and an `auth_callback` of `edit_post` on the post, which a protected `_` key otherwise denies. `custom-fields` support is added to the post type, since REST omits meta without it. An unknown type, a type on the wrong storage, or both `meta` and `taxonomy`, throws `InvalidArgumentException`.
 
-**The taxonomy is opened to REST, not registered.** The consumer owns the taxonomy. `register_taxonomy_args` sets `show_in_rest` when the field is declared first; a taxonomy already registered without REST raises `_doing_it_wrong()` and the field renders nothing.
+**The taxonomy is opened to REST, not registered.** The consumer owns the taxonomy. `register_taxonomy_args` sets `show_in_rest` when the field is declared first and the taxonomy is public, since REST would list a private taxonomy's terms to anyone; a taxonomy already registered without REST raises `_doing_it_wrong()` and the field renders nothing.
 
 **What "publish" means.** A target status of `publish`, `future` or `private`, the statuses the editor's Publish button can produce. A post already published and updated without the value is refused too, so a required value cannot be removed after the fact.
 
@@ -35,6 +35,10 @@ WordPress 7.2 ships core's validated controls with hashed CSS-module class names
 **Invalid state comes from the save error.** A control is invalid when `getLastEntitySaveError()` for the post has the code above and names its field, and its value is still empty. The error clears on the next successful save. Core shows the message as its "Publishing failed" notice; the field shows it again beside the control.
 
 **The look is our own CSS on core's token.** `.wp-settings-editor-field__indicator.is-invalid { color: var(--wpds-color-foreground-content-error-weak, #cc1818) }`, with core's `error` icon inlined as SVG (the icon package is not a script global). The stylesheet depends on `wp-theme` when it is registered. A token rename leaves the fallback red, and the e2e suite asserts the token resolves, so the rename is caught at upgrade.
+
+**The summary row sits in core's slot, below Template.** WordPress 7.2 renders Status, Date, Slug and Template as one DataForm, and `PluginPostStatusInfo` fills a separate stack after it, so the `order: -1` the reference implementation used to lift its row above Status no longer reaches. Getting above Status would mean inserting into core's DataForm DOM. The row instead takes the DataForm panel row's unhashed class names (`dataforms-layouts-panel__field-trigger` and its label, control and icon) so it reads as one of core's rows; the e2e suite compares its computed look with Status's, so a rename is caught.
+
+**A refusal puts Status back.** Core keeps the refused `status: publish` as an unsaved edit, so Status read "Published" on a draft. On a refusal the script edits status back to the saved one.
 
 **"(Required)" is appended to the control's label**, as core's `ControlWithError` does, not to the summary row's label, which stays as short as core's own rows.
 
