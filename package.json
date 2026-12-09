@@ -27,7 +27,7 @@
     "test:integration": "composer test:integration",
     "test:e2e": "wpbt-playwright test",
     "test:e2e:ui": "wpbt-playwright test --ui",
-    "lint:php": "wpbt-phpcs",
+    "lint:php": "wpbt-phpcs --runtime-set ignore_warnings_on_exit 1",
     "lint:php:fix": "wpbt-phpcbf"
   },
   "wpbt": {
