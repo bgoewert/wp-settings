@@ -153,10 +153,13 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
 
         $this->maybe_install();
 
+        // Table and column names come from the constructor's args, never the request; values go through prepare().
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $results = $wpdb->get_results(
             'SELECT ' . $this->select_list() . " FROM `{$table}` ORDER BY " . $this->order_by(),
             \ARRAY_A
         );
+        // phpcs:enable
 
         if (!is_array($results)) {
             return array();
@@ -180,6 +183,7 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
 
         $this->maybe_install();
 
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- identifiers only.
         $result = $wpdb->get_row(
             $wpdb->prepare(
                 'SELECT ' . $this->select_list() . " FROM `{$table}` WHERE {$this->id_column} = %s",
@@ -187,6 +191,7 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
             ),
             \ARRAY_A
         );
+        // phpcs:enable
 
         return is_array($result) ? $this->decode_row($result) : null;
     }
@@ -213,6 +218,7 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
 
         // One statement, so a concurrent write to another row cannot lose this
         // one. ON DUPLICATE KEY rather than REPLACE to keep created_at.
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- identifiers only.
         $wpdb->query(
             $wpdb->prepare(
                 "INSERT INTO `{$table}` (" . implode(', ', $columns) . ')
@@ -221,6 +227,7 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
                 ...array_values($values)
             )
         );
+        // phpcs:enable
     }
 
     public function delete_row($row_id)
@@ -251,7 +258,7 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
 
         $this->maybe_install();
 
-        $wpdb->query("DELETE FROM `{$table}`");
+        $wpdb->query("DELETE FROM `{$table}`"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- identifier only.
 
         foreach ($rows as $row_id => $row) {
             if (is_array($row)) {

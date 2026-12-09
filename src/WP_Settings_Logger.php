@@ -104,7 +104,7 @@ class WP_Settings_Logger
 
     public function get_log_file($date = null): string
     {
-        $date = $date ?: date('Y-m-d');
+        $date = $date ?: gmdate('Y-m-d');
 
         return $this->get_log_dir() . DIRECTORY_SEPARATOR . $this->text_domain . '-' . $date . '.log';
     }
@@ -559,7 +559,7 @@ class WP_Settings_Logger
 
     protected function format_entry(string $level, string $message, array $context = array()): string
     {
-        $entry = '[' . date('Y-m-d H:i:s') . '] [' . strtoupper($level) . '] ' . $message;
+        $entry = '[' . gmdate('Y-m-d H:i:s') . '] [' . strtoupper($level) . '] ' . $message;
 
         if (!empty($context)) {
             $json = json_encode($context);
