@@ -27,8 +27,9 @@
     "test:integration": "composer test:integration",
     "test:e2e": "wpbt-playwright test",
     "test:e2e:ui": "wpbt-playwright test --ui",
-    "lint:php": "wpbt-phpcs --runtime-set ignore_warnings_on_exit 1",
-    "lint:php:fix": "wpbt-phpcbf"
+    "lint:php": "wpbt-phpcs",
+    "lint:php:fix": "wpbt-phpcbf",
+    "hooks:install": "cp node_modules/@seilerinstrument/wp-build-tools/data/hooks/pre-commit \"$(git rev-parse --git-common-dir)/hooks/pre-commit\""
   },
   "wpbt": {
     "phpcsStubs": [
