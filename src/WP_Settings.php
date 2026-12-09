@@ -289,8 +289,8 @@ class WP_Settings
                 'every get(), set() and register_setting(), and the other plugin\'s options resolve under the ' .
                 'wrong prefix. In use: %s. Also installed: %s. Scope your vendored copy with php-scoper, or ' .
                 'require the library as a shared dependency.',
-                self::describe_copy($active),
-                implode('; ', array_map(array(__CLASS__, 'describe_copy'), $others))
+                \esc_html(self::describe_copy($active)),
+                \esc_html(implode('; ', array_map(array(__CLASS__, 'describe_copy'), $others)))
             ),
             '4.8.0'
         );
@@ -660,7 +660,7 @@ class WP_Settings
                 "<code>wp-config.php</code>"
             );
 
-            echo '<div class="notice notice-warning"><p>' . $message . "</p></div>";
+            echo '<div class="notice notice-warning"><p>' . \wp_kses($message, array("code" => array())) . "</p></div>";
         }
     }
 
@@ -693,7 +693,7 @@ class WP_Settings
                 'page hook is empty and this page gets no stylesheet, no scripts and no screen checks — the ' .
                 'password field\'s Show button renders and does nothing. Pass Parent and Capability in the ' .
                 'constructor\'s plugin data instead of overriding admin_menu().',
-                $this->plugin_data["Name"] ?? $this->text_domain
+                \esc_html((string) ($this->plugin_data["Name"] ?? $this->text_domain))
             ),
             '4.9.0'
         );
@@ -752,6 +752,7 @@ class WP_Settings
         }
 
         if ($this->has_password_settings()) {
+            // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.NoExplicitVersion -- inline-only handle, no file to version.
             \wp_register_script("wps-password-toggle", false, ["jquery"], false, true);
             \wp_enqueue_script("wps-password-toggle");
             \wp_add_inline_script(
@@ -1096,7 +1097,7 @@ class WP_Settings
     }
 
     /** @internal Called via admin_init hook; not part of the public API. */
-    public function _append_logging_definitions_once(): void
+    public function _append_logging_definitions_once(): void // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- hooked; renaming breaks callers.
     {
         if ($this->logging_initialized) {
             return;
@@ -1336,7 +1337,7 @@ class WP_Settings
             return \wp_send_json_error(array('message' => __('Invalid logging request', 'wp-settings')));
         }
 
-        $file = isset($_POST['file']) ? \sanitize_text_field(\wp_unslash($_POST['file'])) : '';
+        $file = isset($_POST['file']) ? \sanitize_text_field(\wp_unslash($_POST['file'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- can_manage_logging_request() verified it.
 
         return \wp_send_json_success(
             array(
@@ -1354,8 +1355,8 @@ class WP_Settings
             return \wp_send_json_error(array('message' => __('Invalid logging request', 'wp-settings')));
         }
 
-        $file = isset($_POST['file']) ? \sanitize_text_field(\wp_unslash($_POST['file'])) : '';
-        $offset = isset($_POST['offset']) ? (int) \wp_unslash($_POST['offset']) : 0;
+        $file = isset($_POST['file']) ? \sanitize_text_field(\wp_unslash($_POST['file'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- can_manage_logging_request() verified it.
+        $offset = isset($_POST['offset']) ? (int) $_POST['offset'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- can_manage_logging_request() verified it.
 
         return \wp_send_json_success($this->logger->get_log_tail($file, $offset));
     }
