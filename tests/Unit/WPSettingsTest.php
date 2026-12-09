@@ -995,7 +995,7 @@ class WPSettingsTest extends WP_Settings_TestCase
 
     public function test_menu_page_tab_links_keep_the_parent_menu_query_vars(): void
     {
-        $previous = $_SERVER['REQUEST_URI'] ?? null;
+        $previous = $_SERVER['REQUEST_URI'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- saved verbatim to restore after the test.
         $_SERVER['REQUEST_URI'] =
             '/wp-admin/edit.php?post_type=seiler-support&page=support_portal';
 
@@ -1024,7 +1024,7 @@ class WPSettingsTest extends WP_Settings_TestCase
 
     public function test_menu_page_tab_links_drop_the_save_notice_args(): void
     {
-        $previous = $_SERVER['REQUEST_URI'] ?? null;
+        $previous = $_SERVER['REQUEST_URI'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- saved verbatim to restore after the test.
         $_SERVER['REQUEST_URI'] =
             '/wp-admin/options-general.php?page=test_plugin&settings-updated=true&sbp_nonce=abc123';
 
@@ -1404,7 +1404,7 @@ class WPSettingsTest extends WP_Settings_TestCase
     public function test_admin_menu_skips_a_slug_already_registered_under_a_custom_parent(): void
     {
         global $submenu;
-        $submenu = ['edit.php?post_type=seiler-support' => [[ 'Support Portal', 'edit_posts', 'support_portal' ]]];
+        $submenu = ['edit.php?post_type=seiler-support' => [[ 'Support Portal', 'edit_posts', 'support_portal' ]]]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test stages the admin menu.
 
         (new Test_WP_Settings_Placed([
             'Name'       => 'Support Portal',
@@ -1412,7 +1412,7 @@ class WPSettingsTest extends WP_Settings_TestCase
             'Parent'     => 'edit.php?post_type=seiler-support',
         ]))->admin_menu();
 
-        $submenu = [];
+        $submenu = []; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test stages the admin menu.
 
         $this->assertEmpty($this->getSubmenuPages());
     }
@@ -1447,11 +1447,11 @@ class WPSettingsTest extends WP_Settings_TestCase
     public function test_enqueue_admin_is_silent_when_the_slug_was_already_registered(): void
     {
         global $submenu;
-        $submenu = ['options-general.php' => [[ 'Test Plugin', 'manage_options', 'test_plugin' ]]];
+        $submenu = ['options-general.php' => [[ 'Test Plugin', 'manage_options', 'test_plugin' ]]]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test stages the admin menu.
 
         $page = new Test_WP_Settings_Exposer();
         $page->admin_menu();
-        $submenu = [];
+        $submenu = []; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test stages the admin menu.
         $page->enqueue_admin('some_other_hook');
 
         $this->assertSame([], array_filter(

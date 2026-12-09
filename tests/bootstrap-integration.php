@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * PHPUnit bootstrap for the integration suite — real WordPress, no stubs.
  *
@@ -10,6 +8,8 @@ declare(strict_types=1);
  * docroot is .local/wp (so WordPress core stays out of git), so the path is
  * pointed at the docroot unless the environment already named one.
  */
+
+declare(strict_types=1);
 
 if (!getenv('WP_TESTS_DIR') && !getenv('WP_LOAD_PATH')) {
     putenv('WP_LOAD_PATH=' . dirname(__DIR__) . '/.local/wp/wp-load.php');

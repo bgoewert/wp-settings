@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Bootstrap for the Infection process itself.
  *
@@ -11,6 +9,8 @@ declare(strict_types=1);
  * calls die() — the run exits 0 part-way through "Generate mutants", with no
  * mutants, no metrics and nothing on stderr to say why.
  */
+
+declare(strict_types=1);
 
 if (!defined('ABSPATH')) {
     define('ABSPATH', dirname(__DIR__) . '/tests/fixtures/');

@@ -137,7 +137,7 @@ final class EncryptedFieldTest extends IntegrationTestCase
         update_option(self::OPTION, $value);
 
         if (null !== $registered) {
-            $wp_filter[$hook] = $registered;
+            $wp_filter[$hook] = $registered; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restores the hook the test replaced.
         }
     }
 }

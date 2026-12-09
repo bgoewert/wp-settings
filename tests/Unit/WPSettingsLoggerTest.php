@@ -80,7 +80,7 @@ class WPSettingsLoggerTest extends WP_Settings_TestCase
 
         $logger->info('Settings saved', array('tab' => 'general'));
 
-        $log_file = $this->expected_log_dir() . '/my_plugin-' . date('Y-m-d') . '.log';
+        $log_file = $this->expected_log_dir() . '/my_plugin-' . gmdate('Y-m-d') . '.log';
 
         $this->assertSame($this->expected_log_dir(), $logger->get_log_dir());
         $this->assertFileExists($log_file);
@@ -127,7 +127,7 @@ class WPSettingsLoggerTest extends WP_Settings_TestCase
         $logger->info('Custom dir');
 
         $this->assertSame($custom, $logger->get_log_dir());
-        $this->assertFileExists($custom . '/my_plugin-' . date('Y-m-d') . '.log');
+        $this->assertFileExists($custom . '/my_plugin-' . gmdate('Y-m-d') . '.log');
         $this->assertFileExists($custom . '/index.php');
     }
 
@@ -139,7 +139,7 @@ class WPSettingsLoggerTest extends WP_Settings_TestCase
         $logger->info('No uploads');
 
         $this->assertSame($this->plugin_dir_path . '/logs', $logger->get_log_dir());
-        $this->assertFileExists($this->plugin_dir_path . '/logs/my_plugin-' . date('Y-m-d') . '.log');
+        $this->assertFileExists($this->plugin_dir_path . '/logs/my_plugin-' . gmdate('Y-m-d') . '.log');
         $this->assertFileExists($this->plugin_dir_path . '/logs/.htaccess');
     }
 
