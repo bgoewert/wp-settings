@@ -27,3 +27,6 @@
 /bunfig.toml                  export-ignore
 /wp-cli.yml                   export-ignore
 /.phpcs.xml.dist              export-ignore
+# emdash worktree setup/teardown for this repo's own dev sessions; a consumer's
+# build validator counts it as a source file missing from their build.
+/.emdash.json                 export-ignore
