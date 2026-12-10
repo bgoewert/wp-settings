@@ -435,4 +435,90 @@ final class EditorFieldTest extends IntegrationTestCase
         $this->assertSame('publish', get_post_status($id));
         $this->assertSame($cover, (int) get_post_meta($id, '_wps_probe_cover', true));
     }
+
+    public function testGetReadsEachMetaFieldTypedByItsType(): void
+    {
+        $id    = $this->draft();
+        $cover = $this->attachment();
+        update_post_meta($id, '_wps_ticket_priority', 'high');
+        update_post_meta($id, '_wps_ticket_reference', 'RMA-7');
+        update_post_meta($id, '_wps_ticket_seats', 4);
+        update_post_meta($id, '_wps_ticket_urgent', true);
+        update_post_meta($id, '_wps_ticket_cover', $cover);
+
+        $this->assertSame('high', WP_Editor_Field::get($id, '_wps_ticket_priority'));
+        $this->assertSame('RMA-7', WP_Editor_Field::get(get_post($id), '_wps_ticket_reference'));
+        $this->assertSame(4, WP_Editor_Field::get($id, '_wps_ticket_seats'));
+        $this->assertTrue(WP_Editor_Field::get($id, '_wps_ticket_urgent'));
+        $this->assertSame($cover, WP_Editor_Field::get($id, '_wps_ticket_cover'));
+    }
+
+    public function testGetReadsAnUnsetFieldAsItsTypesEmptyValue(): void
+    {
+        $id = $this->draft();
+
+        $this->assertSame('', WP_Editor_Field::get($id, '_wps_ticket_priority'));
+        $this->assertSame('', WP_Editor_Field::get($id, '_wps_ticket_reference'));
+        $this->assertSame(0, WP_Editor_Field::get($id, '_wps_ticket_seats'));
+        $this->assertFalse(WP_Editor_Field::get($id, '_wps_ticket_urgent'));
+        $this->assertSame(0, WP_Editor_Field::get($id, '_wps_ticket_cover'));
+        $this->assertNull(WP_Editor_Field::get($id, 'wps_section'));
+    }
+
+    public function testGetReadsAValueTheFieldWouldNoLongerStoreAsEmpty(): void
+    {
+        global $wpdb;
+        $id    = $this->draft();
+        $cover = $this->attachment();
+        update_post_meta($id, '_wps_ticket_cover', $cover);
+        // Stored before the option was dropped: written past the sanitizer, as an older declaration would have.
+        $wpdb->insert($wpdb->postmeta, ['post_id' => $id, 'meta_key' => '_wps_ticket_priority', 'meta_value' => 'urgent']);
+        wp_cache_delete($id, 'post_meta');
+        wp_delete_attachment($cover, true);
+
+        $this->assertSame(0, WP_Editor_Field::get($id, '_wps_ticket_cover'));
+        $this->assertSame('', WP_Editor_Field::get($id, '_wps_ticket_priority'));
+    }
+
+    public function testGetReadsASingleTermAsTheTerm(): void
+    {
+        $id = $this->draft();
+        wp_set_object_terms($id, [$this->hardware], 'wps_section');
+
+        $term = WP_Editor_Field::get($id, 'wps_section');
+
+        $this->assertInstanceOf(\WP_Term::class, $term);
+        $this->assertSame($this->hardware, $term->term_id);
+    }
+
+    public function testGetReadsTheLowestTermWhenAPostHoldsTwo(): void
+    {
+        $id = $this->draft();
+        wp_set_object_terms($id, [$this->software, $this->hardware], 'wps_section');
+
+        $this->assertSame(min($this->hardware, $this->software), WP_Editor_Field::get($id, 'wps_section')->term_id);
+    }
+
+    public function testGetWithAnUndeclaredKeyReturnsNullAndWarns(): void
+    {
+        $id    = $this->draft();
+        $wrong = [];
+        $catch = static function ($function_name) use (&$wrong): void {
+            $wrong[] = $function_name;
+        };
+        add_action('doing_it_wrong_run', $catch);
+        add_filter('doing_it_wrong_trigger_error', '__return_false');
+
+        $value = WP_Editor_Field::get($id, '_wps_ticket_typo');
+
+        remove_filter('doing_it_wrong_trigger_error', '__return_false');
+        remove_action('doing_it_wrong_run', $catch);
+        $this->assertNull($value);
+        $this->assertSame([WP_Editor_Field::class . '::get'], $wrong);
+    }
+
+    public function testGetForAMissingPostReturnsNull(): void
+    {
+        $this->assertNull(WP_Editor_Field::get(999999, '_wps_ticket_priority'));
+    }
 }

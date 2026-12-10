@@ -822,6 +822,15 @@ Nothing is red until a publish is refused. The field then shows the message in c
 
 The script and its config are keyed by the library's namespace, so two plugins with scoped copies of wp-settings each load their own.
 
+Read a field back with `WP_Editor_Field::get( $post, $key )`, where `$key` is the field's meta key or taxonomy:
+
+```php
+$section  = WP_Editor_Field::get($post, 'my-ticket-section'); // WP_Term or null
+$priority = WP_Editor_Field::get($post, '_my_ticket_priority') ?: 'low';
+```
+
+A `single_term` field reads as a `WP_Term` or `null`, `text` and `select` as a string, `number` and `media` as an int, and `toggle` as a bool. The value goes through the field's sanitizer, so a select value no longer in `options` reads as `''` and a deleted attachment as `0`. A post holding several terms from before the field was declared reads as the one with the lowest id. A missing post returns `null`; a key no field declares for the post's type also raises `_doing_it_wrong()`. Like `get_post_meta()`, `get()` checks no capability, so a template that prints a private value must check the reader may see it.
+
 ## Testing
 
 Three suites, three things they can prove.

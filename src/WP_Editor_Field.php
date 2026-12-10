@@ -179,6 +179,45 @@ class WP_Editor_Field
         return self::$fields[$post_type] ?? array();
     }
 
+    /**
+     * A declared field's value for a post, typed by the field and sanitized as it would be stored today.
+     *
+     * Like get_post_meta(), it checks no capability: a template printing the value decides who sees it.
+     *
+     * @param int|\WP_Post $post
+     * @return string|int|bool|\WP_Term|null Null for a missing post, an undeclared key, or a single_term field with no term.
+     */
+    public static function get($post, string $key)
+    {
+        $post = \get_post($post);
+        if (!$post) {
+            return null;
+        }
+
+        foreach (self::for_post_type($post->post_type) as $field) {
+            if ($field->key() !== $key) {
+                continue;
+            }
+            if ('meta' === $field->storage()) {
+                return $field->sanitize($field->stored((int) $post->ID));
+            }
+            $ids = $field->stored((int) $post->ID);
+            if (array() === $ids) {
+                return null;
+            }
+            // A post filed before the field was declared can hold several; the lowest id keeps the answer stable.
+            $term = \get_term(min(array_map('intval', $ids)), (string) $field->taxonomy);
+            return $term instanceof \WP_Term ? $term : null;
+        }
+
+        \_doing_it_wrong(
+            \esc_html(__METHOD__),
+            sprintf('No editor field declares %1$s for the %2$s post type.', \esc_html($key), \esc_html($post->post_type)),
+            '4.20.0'
+        );
+        return null;
+    }
+
     private function hook(): void
     {
         if (!isset(self::$fields[$this->post_type])) {
