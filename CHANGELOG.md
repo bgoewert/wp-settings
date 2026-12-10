@@ -4,6 +4,12 @@ All notable changes to this plugin will be documented in this file.
 
 The format is based on [Common Changelog](https://common-changelog.org/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [4.20.1] - 2026-12-09
+
+### Fixed
+
+- A block-editor publish that another plugin's `rest_pre_insert` filter refused no longer lets the next classic save of a different post skip `WP_Editor_Field`'s required check.
+
 ## [4.20.0] - 2026-12-09
 
 ### Added
