@@ -18,6 +18,8 @@ use Seiler\Test\IntegrationTestCase;
 #[Group('integration')]
 final class FieldActionTest extends IntegrationTestCase
 {
+    use RenderedHtml;
+
     protected bool $runInIntegration = true;
 
     protected function setUp(): void
@@ -34,7 +36,9 @@ final class FieldActionTest extends IntegrationTestCase
         $GLOBALS['wp_settings_harness']->get_settings()['signing_key']->init_type();
         $output = (string) ob_get_clean();
 
-        self::assertStringContainsString('form="wps-action-wp_settings_harness_signing_key-wp_settings_harness_generate">Generate', $output);
+        $button = self::element($output, '//button[@form="wps-action-wp_settings_harness_signing_key-wp_settings_harness_generate"]');
+        // The visible word leads the accessible name, and the field's title follows for screen readers.
+        self::assertSame('Generate Signing Key', trim($button->textContent));
     }
 
     public function test_the_form_nonce_verifies_for_its_action(): void
@@ -56,6 +60,9 @@ final class FieldActionTest extends IntegrationTestCase
         $GLOBALS['wp_settings_harness']->get_settings()['key_status']->init_status();
         $output = (string) ob_get_clean();
 
-        self::assertStringContainsString('<button type="button" class="button" id="wp-settings-harness-check" data-target="wp_settings_harness_key_status">Check</button>', $output);
+        $check = self::element($output, '//button[@id="wp-settings-harness-check"]');
+        self::assertSame('wp_settings_harness_key_status', $check->getAttribute('data-target'));
+        self::assertSame('button', $check->getAttribute('type'));
+        self::assertSame('Check', trim($check->textContent));
     }
 }

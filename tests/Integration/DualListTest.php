@@ -19,6 +19,8 @@ use Seiler\Test\IntegrationTestCase;
 #[Group('integration')]
 final class DualListTest extends IntegrationTestCase
 {
+    use RenderedHtml;
+
     protected bool $runInIntegration = true;
 
     private const OPTION = 'wp_settings_harness_attendee_columns';
@@ -93,11 +95,17 @@ final class DualListTest extends IntegrationTestCase
         $GLOBALS['wp_settings_harness']->get_settings()['attendee_columns']->init_type();
         $output = ob_get_clean();
 
-        $chosen = substr($output, strpos($output, 'data-role="chosen"'));
-        self::assertStringContainsString('data-key="ticket"', $chosen);
-        self::assertStringContainsString('>Ticket</li><li', $chosen);
-        self::assertStringContainsString('data-key="email"', $chosen);
-        self::assertStringContainsString('name="' . self::OPTION . '[]" value="ticket"', $output);
+        $chosen = array_map(
+            static fn (\DOMElement $li) => [$li->getAttribute('data-key'), trim($li->textContent)],
+            self::elements($output, '//*[@data-role="chosen"]//li')
+        );
+        self::assertSame([['ticket', 'Ticket'], ['email', 'Email']], $chosen);
+
+        $submitted = array_map(
+            static fn (\DOMElement $input) => $input->getAttribute('value'),
+            self::elements($output, '//input[@name="' . self::OPTION . '[]"][@value!=""]')
+        );
+        self::assertSame(['ticket', 'email'], $submitted);
     }
 
     /**

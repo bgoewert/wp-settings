@@ -16,6 +16,7 @@ if (!getenv('WP_TESTS_DIR') && !getenv('WP_LOAD_PATH')) {
 }
 
 require dirname(__DIR__) . '/vendor/seilerinstrument/wp-test-utils/src/Bootstrap/integration.php';
+require_once __DIR__ . '/Integration/RenderedHtml.php';
 
 \Seiler\Test\Bootstrap\BootstrapBuilder::create()
     ->after(static function (): void {

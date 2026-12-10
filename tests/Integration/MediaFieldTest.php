@@ -18,6 +18,8 @@ use Seiler\Test\IntegrationTestCase;
 #[Group('integration')]
 final class MediaFieldTest extends IntegrationTestCase
 {
+    use RenderedHtml;
+
     protected bool $runInIntegration = true;
 
     private const OPTION = 'wp_settings_harness_site_logo';
@@ -103,7 +105,7 @@ final class MediaFieldTest extends IntegrationTestCase
 
         $output = $this->render();
 
-        self::assertStringContainsString('name="' . self::OPTION . '" id="' . self::OPTION . '" value=""', $output);
+        self::assertSame('', self::element($output, '//input[@name="' . self::OPTION . '"]')->getAttribute('value'));
         self::assertStringNotContainsString('<img', $output);
         self::assertSame('', WP_Setting::get_attachment_url('site_logo'));
     }
@@ -116,16 +118,19 @@ final class MediaFieldTest extends IntegrationTestCase
 
         $output = $this->render();
 
-        self::assertMatchesRegularExpression('/<img class="wps-media-image" src="[^"]+harness-logo\.png" alt="Harness wordmark"/', $output);
-        self::assertStringContainsString('data-mime-types="[&quot;image&quot;]"', $output);
-        self::assertStringContainsString('data-size="thumbnail"', $output);
-        self::assertStringContainsString('data-frame-title="Choose Site Logo"', $output);
-        self::assertStringContainsString('class="button wps-media-remove hide-if-no-js">Remove', $output);
+        $image = self::element($output, '//img[contains(@class, "wps-media-image")]');
+        self::assertStringEndsWith('harness-logo.png', $image->getAttribute('src'));
+        self::assertSame('Harness wordmark', $image->getAttribute('alt'));
+        $field = self::element($output, '//div[contains(@class, "wps-media")][@data-field]');
+        self::assertSame('["image"]', $field->getAttribute('data-mime-types'));
+        self::assertSame('thumbnail', $field->getAttribute('data-size'));
+        self::assertSame('Choose Site Logo', $field->getAttribute('data-frame-title'));
+        self::assertFalse(self::element($output, '//button[contains(@class, "wps-media-remove")]')->hasAttribute('hidden'));
     }
 
     public function test_an_empty_field_hides_remove(): void
     {
-        self::assertMatchesRegularExpression('/class="button wps-media-remove hide-if-no-js" hidden(="[^"]*")?>/', $this->render());
+        self::assertTrue(self::element($this->render(), '//button[contains(@class, "wps-media-remove")]')->hasAttribute('hidden'));
     }
 
     public function test_get_attachment_url_reads_the_stored_id(): void
