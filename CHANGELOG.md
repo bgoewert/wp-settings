@@ -4,6 +4,12 @@ All notable changes to this plugin will be documented in this file.
 
 The format is based on [Common Changelog](https://common-changelog.org/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [4.20.2] - 2026-12-10
+
+### Fixed
+
+- The Composer package no longer ships `.emdash.json`, which failed consumers' build coverage checks as a source file missing from their build.
+
 ## [4.20.1] - 2026-12-09
 
 ### Fixed
