@@ -55,6 +55,11 @@ const chosenKeys = (page) => keysIn(page, CHOSEN);
 
 const item = (page, list, key) => page.locator(`${list} .wps-dual-list-item[data-key="${key}"]`);
 
+// Playwright scrolls a drop target into view between mouse down and up, and
+// Chromium starts no drag when the page scrolls under a pressed button. With the
+// whole field on screen first, nothing scrolls mid-drag.
+const showField = (page) => page.locator(FIELD).evaluate((field) => field.scrollIntoView({ block: 'center' }));
+
 test('moving an item across and saving keeps it chosen', async ({ page }) => {
 	await item(page, AVAILABLE, 'email').click();
 	await page.click(`${FIELD} [data-move="add"]`);
@@ -100,6 +105,7 @@ test('an item can be dragged to a new position and saved there', async ({ page }
 	resetField('["primary_info","ticket","email"]');
 	await page.goto(SETTINGS_URL);
 
+	await showField(page);
 	await item(page, CHOSEN, 'email').dragTo(item(page, CHOSEN, 'primary_info'));
 
 	expect(await chosenKeys(page)).toEqual(['email', 'primary_info', 'ticket']);
@@ -111,6 +117,7 @@ test('an item can be dragged to a new position and saved there', async ({ page }
 });
 
 test('dragging an item to the other list moves it', async ({ page }) => {
+	await showField(page);
 	await item(page, AVAILABLE, 'email').dragTo(page.locator(CHOSEN));
 
 	expect(await chosenKeys(page)).toEqual(['primary_info', 'ticket', 'email']);
@@ -132,6 +139,7 @@ test('a multi-item selection drags as a group and keeps its order', async ({ pag
 
 	await item(page, CHOSEN, 'primary_info').click();
 	await item(page, CHOSEN, 'ticket').click({ modifiers: ['Shift'] });
+	await showField(page);
 	await item(page, CHOSEN, 'primary_info').dragTo(page.locator(CHOSEN));
 
 	expect(await chosenKeys(page)).toEqual(['email', 'primary_info', 'ticket']);
