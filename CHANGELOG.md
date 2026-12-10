@@ -4,6 +4,13 @@ All notable changes to this plugin will be documented in this file.
 
 The format is based on [Common Changelog](https://common-changelog.org/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [4.20.0] - 2026-12-09
+
+### Added
+
+- `WP_Editor_Field` declares a block-editor control for one post meta key or one taxonomy, as a row in the post summary or in a document settings panel. It registers the meta or taxonomy for REST and needs no JavaScript. With `'required' => 'publish'` it lists the field in the pre-publish panel and refuses a publish without a value. A REST save gets a 400, any other save is stored as a draft with a notice, and the field turns red in the editor. A `single_term` field replaces core's checklist and writes one term ([#45](https://github.com/bgoewert/wp-settings/issues/45)).
+- `WP_Editor_Field::get( $post, $key )` reads a declared field back, typed by the field and sanitized as it would be stored, so a deleted attachment reads as `0` and a dropped select option as `''`.
+
 ## [4.19.1] - 2026-11-13
 
 ### Fixed
