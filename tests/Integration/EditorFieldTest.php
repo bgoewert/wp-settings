@@ -521,4 +521,23 @@ final class EditorFieldTest extends IntegrationTestCase
     {
         $this->assertNull(WP_Editor_Field::get(999999, '_wps_ticket_priority'));
     }
+
+    public function testARestSaveRefusedAfterOurCheckDoesNotExemptTheNextClassicSave(): void
+    {
+        $id      = $this->draft();
+        $other   = $this->draft();
+        $refuser = static fn () => new \WP_Error('another_plugin', 'Refused by another plugin.', ['status' => 400]);
+        add_filter('rest_pre_insert_wps_ticket', $refuser, 20);
+        $response = $this->save($id, [
+            'status'      => 'publish',
+            'wps_section' => [$this->hardware],
+            'meta'        => ['_wps_ticket_priority' => 'high'],
+        ]);
+        remove_filter('rest_pre_insert_wps_ticket', $refuser, 20);
+        $this->assertSame('another_plugin', $response->get_data()['code']);
+
+        wp_update_post(['ID' => $other, 'post_status' => 'publish']);
+
+        $this->assertSame('draft', get_post_status($other));
+    }
 }

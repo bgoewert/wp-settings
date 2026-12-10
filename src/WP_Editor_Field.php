@@ -43,8 +43,14 @@ class WP_Editor_Field
     /** @var bool */
     private static $hooked = false;
 
-    /** @var bool Set when refuse_rest() accepts a save, for the insert that follows it. */
-    private static $rest_judged = false;
+    /**
+     * The post type and id refuse_rest() accepted, for the insert that follows it.
+     *
+     * Cleared when the REST callback returns, so a save another filter refuses exempts no later insert.
+     *
+     * @var array{0:string,1:int}|null
+     */
+    private static $rest_judged = null;
 
     /** @var string */
     public $post_type;
@@ -244,6 +250,7 @@ class WP_Editor_Field
         \add_filter('wp_insert_post_data', array(self::class, 'demote_insert'), 10, 2);
         \add_action('enqueue_block_editor_assets', array(self::class, 'enqueue'));
         \add_action('admin_notices', array(self::class, 'print_notice'));
+        \add_filter('rest_request_after_callbacks', array(self::class, 'forget_rest_judgment'));
     }
 
     /**
@@ -362,7 +369,7 @@ class WP_Editor_Field
         });
 
         if (null === $refusal) {
-            self::$rest_judged = true;
+            self::$rest_judged = array($type, $post_id);
             return $prepared;
         }
 
@@ -370,6 +377,16 @@ class WP_Editor_Field
             'status' => 400,
             'fields' => $refusal['fields'],
         ));
+    }
+
+    /**
+     * @param mixed $response
+     * @return mixed
+     */
+    public static function forget_rest_judgment($response)
+    {
+        self::$rest_judged = null;
+        return $response;
     }
 
     /**
@@ -383,8 +400,9 @@ class WP_Editor_Field
     {
         // A REST write sets its terms and meta after this insert, so judging it here would read
         // the values it is about to replace. refuse_rest() judged the request already.
-        if (self::$rest_judged) {
-            self::$rest_judged = false;
+        $judged = self::$rest_judged;
+        self::$rest_judged = null;
+        if (array((string) ($data['post_type'] ?? ''), (int) ($postarr['ID'] ?? 0)) === $judged) {
             return $data;
         }
 
