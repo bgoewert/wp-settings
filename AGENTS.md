@@ -44,6 +44,16 @@ git worktree remove ../project-feature-name
 - Avoid conflicts when multiple AI agents or developers work simultaneously
 - Test different features side-by-side
 
+### Pushing from an emdash session
+
+This repo is `bgoewert/wp-settings` and only the `bgoewert` GitHub account can push to it. emdash sets `GIT_CONFIG_PARAMETERS` to swap in its own github.com credential helper, which signs in as the emdash project's account (`bgoewert-seiler`, kept for the SeilerInstrument repos), so a plain `git push` fails with a 403. Push with the override removed so the repo's own helper (`gh auth token -u bgoewert`) answers:
+
+```bash
+env -u GIT_CONFIG_PARAMETERS git -C <main-checkout> push origin main --follow-tags
+```
+
+`gh` commands that write to this repo (closing or commenting on an issue) also need `GH_TOKEN="$(gh auth token -u bgoewert)"`, since the active `gh` account is `bgoewert-seiler`.
+
 ### Commit Guidelines
 - Use clear, descriptive commit messages following conventional commits format:
   - `feat: add user authentication` (becomes "Added:" in changelog)
