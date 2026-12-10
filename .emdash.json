@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "teardown": "if [ \"$(git rev-parse --path-format=absolute --git-dir)\" != \"$(git rev-parse --path-format=absolute --git-common-dir)\" ]; then ddev delete --omit-snapshot --yes; fi"
+  }
+}
