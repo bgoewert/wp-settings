@@ -570,7 +570,7 @@ class WP_Editor_Field
         // No loading strategy: the script finds its config through document.currentScript, which a deferred script lacks.
         \wp_enqueue_script(
             $handle,
-            \plugin_dir_url(__FILE__) . 'assets/editor-fields.js',
+            WP_Settings_Assets::url($script),
             array('wp-plugins', 'wp-editor', 'wp-block-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-dom-ready', 'wp-i18n'),
             file_exists($script) ? (string) filemtime($script) : false,
             true
@@ -578,7 +578,7 @@ class WP_Editor_Field
 
         \wp_enqueue_style(
             $handle,
-            \plugin_dir_url(__FILE__) . 'assets/editor-fields.css',
+            WP_Settings_Assets::url($style),
             // wp-theme carries the design tokens the invalid state reads; older cores fall back to a literal color.
             \wp_style_is('wp-theme', 'registered') ? array('wp-components', 'wp-theme') : array('wp-components'),
             file_exists($style) ? (string) filemtime($style) : false

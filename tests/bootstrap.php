@@ -793,10 +793,48 @@ if (!function_exists("wp_basename")) {
     }
 }
 
-if (!function_exists("plugin_dir_url")) {
-    function plugin_dir_url($file)
+if (!defined("WP_CONTENT_DIR")) {
+    define("WP_CONTENT_DIR", ABSPATH . "wp-content");
+}
+
+if (!defined("WP_PLUGIN_DIR")) {
+    define("WP_PLUGIN_DIR", WP_CONTENT_DIR . "/plugins");
+}
+
+if (!function_exists("wp_normalize_path")) {
+    function wp_normalize_path($path)
     {
-        return "http://example.com/wp-content/plugins/wp-settings/src/";
+        return preg_replace("#/+#", "/", str_replace("\\", "/", $path));
+    }
+}
+
+if (!function_exists("plugin_basename")) {
+    function plugin_basename($file)
+    {
+        $file = wp_normalize_path($file);
+        $plugin_dir = wp_normalize_path(WP_PLUGIN_DIR) . "/";
+        if (str_starts_with($file, $plugin_dir)) {
+            $file = substr($file, strlen($plugin_dir));
+        }
+        return trim($file, "/");
+    }
+}
+
+if (!function_exists("plugins_url")) {
+    function plugins_url($path = "", $plugin = "")
+    {
+        $url = "http://example.com/wp-content/plugins";
+        if ($plugin !== "") {
+            $url .= "/" . ltrim(dirname(plugin_basename($plugin)), "/");
+        }
+        return $path === "" ? $url : $url . "/" . ltrim($path, "/");
+    }
+}
+
+if (!function_exists("content_url")) {
+    function content_url($path = "")
+    {
+        return "http://example.com/wp-content" . ($path === "" ? "" : "/" . ltrim($path, "/"));
     }
 }
 

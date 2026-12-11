@@ -259,7 +259,7 @@ class WP_Settings_Email
 
         \wp_enqueue_script(
             self::SCRIPT_HANDLE,
-            \plugin_dir_url(__FILE__) . 'assets/admin-email-preview.js',
+            WP_Settings_Assets::url($file),
             array(),
             file_exists($file) ? (string) filemtime($file) : false,
             true

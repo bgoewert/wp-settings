@@ -720,13 +720,13 @@ class WP_Settings
         if ($has_tables || $has_conditionals) {
             \wp_enqueue_style(
                 "wp-settings-admin",
-                \plugin_dir_url(__FILE__) . "assets/admin.css",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin.css"),
                 [],
                 $this->version ?? false,
             );
             \wp_enqueue_script(
                 "wp-settings-admin",
-                \plugin_dir_url(__FILE__) . "assets/admin.js",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin.js"),
                 ["jquery"],
                 $this->version ?? false,
                 true,
@@ -777,13 +777,13 @@ class WP_Settings
         if ($this->has_sortable_settings()) {
             \wp_enqueue_style(
                 "wp-settings-admin-sortable",
-                \plugin_dir_url(__FILE__) . "assets/admin-sortable.css",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-sortable.css"),
                 [],
                 $this->version ?? false,
             );
             \wp_enqueue_script(
                 "wp-settings-admin-sortable",
-                \plugin_dir_url(__FILE__) . "assets/admin-sortable.js",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-sortable.js"),
                 ["jquery", "jquery-ui-sortable"],
                 $this->version ?? false,
                 true,
@@ -793,13 +793,13 @@ class WP_Settings
         if ($this->has_dual_list_settings()) {
             \wp_enqueue_style(
                 "wp-settings-admin-dual-list",
-                \plugin_dir_url(__FILE__) . "assets/admin-dual-list.css",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-dual-list.css"),
                 [],
                 $this->version ?? false,
             );
             \wp_enqueue_script(
                 "wp-settings-admin-dual-list",
-                \plugin_dir_url(__FILE__) . "assets/admin-dual-list.js",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-dual-list.js"),
                 // The listbox is plain DOM — dragging, selection and the
                 // keyboard are all hand-rolled — so jQuery buys it nothing.
                 [],
@@ -815,13 +815,13 @@ class WP_Settings
             \wp_enqueue_media();
             \wp_enqueue_style(
                 "wp-settings-admin-media",
-                \plugin_dir_url(__FILE__) . "assets/admin-media.css",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-media.css"),
                 [],
                 $this->version ?? false,
             );
             \wp_enqueue_script(
                 "wp-settings-admin-media",
-                \plugin_dir_url(__FILE__) . "assets/admin-media.js",
+                WP_Settings_Assets::url(__DIR__ . "/assets/admin-media.js"),
                 ["media-editor"],
                 $this->version ?? false,
                 true,
