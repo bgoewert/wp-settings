@@ -130,9 +130,16 @@ class WP_Setting_Encryption
         }
     }
 
+    /**
+     * Shared instance keyed to the WordPress salts.
+     *
+     * @deprecated 4.21.0 Construct one with the key and nonce constants the settings were written with.
+     *             This instance ignores them, so it cannot decrypt a value stored under a dedicated key.
+     */
     public static function get_instance()
     {
-        // TODO: Add locking mechanism to prevent multiple instances?
+        \_deprecated_function(__METHOD__, '4.21.0', 'new WP_Setting_Encryption($key_constant, $nonce_constant)');
+
         if (null === self::$instance) {
             self::$instance = new self();
         }

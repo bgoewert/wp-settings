@@ -110,6 +110,30 @@ final class EncryptedFieldTest extends IntegrationTestCase
         self::assertStringNotContainsString('sensitive-api-token-12345', $html);
     }
 
+    /** get_instance() still answers, but reports itself deprecated and names the replacement. */
+    public function test_get_instance_is_deprecated_but_still_encrypts(): void
+    {
+        $notices = [];
+        $record  = static function (string $function, string $replacement, string $version) use (&$notices): void {
+            $notices[] = [$function, $replacement, $version];
+        };
+        add_action('deprecated_function_run', $record, 10, 3);
+        add_filter('deprecated_function_trigger_error', '__return_false');
+
+        try {
+            $crypt = WP_Setting_Encryption::get_instance();
+        } finally {
+            remove_action('deprecated_function_run', $record, 10);
+            remove_filter('deprecated_function_trigger_error', '__return_false');
+        }
+
+        self::assertSame(
+            [[WP_Setting_Encryption::class . '::get_instance', 'new WP_Setting_Encryption($key_constant, $nonce_constant)', '4.21.0']],
+            $notices
+        );
+        self::assertSame('sensitive-api-token-12345', $crypt->decrypt($crypt->encrypt('sensitive-api-token-12345')));
+    }
+
     /**
      * Render the harness's encrypted field.
      */
