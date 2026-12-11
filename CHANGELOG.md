@@ -4,6 +4,16 @@ All notable changes to this plugin will be documented in this file.
 
 The format is based on [Common Changelog](https://common-changelog.org/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [4.21.0] - 2026-12-10
+
+### Changed
+
+- `WP_Setting_Encryption::get_instance()` is deprecated and logs a notice. It ignores the key constants settings are encrypted with, so it cannot decrypt a value stored under a plugin's dedicated key; construct `WP_Setting_Encryption` with the key and nonce constants instead.
+
+### Fixed
+
+- The settings page, email preview and `WP_Editor_Field` assets load when the library is vendored into a theme. Their URLs pointed under `wp-content/plugins` and 404ed, so `WP_Editor_Field` controls never rendered ([#48](https://github.com/bgoewert/wp-settings/issues/48)).
+
 ## [4.20.2] - 2026-12-10
 
 ### Fixed
