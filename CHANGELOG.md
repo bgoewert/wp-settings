@@ -4,6 +4,12 @@ All notable changes to this plugin will be documented in this file.
 
 The format is based on [Common Changelog](https://common-changelog.org/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [4.22.0] - 2026-12-16
+
+### Added
+
+- `WP_Settings_Table` lists rows read-only, with a search box, select filters and server-side paging. `read_only` drops every write control and refuses writes; `search`, `filters`, `per_page` and `order` work without JavaScript and refresh in place with it, announcing the result count. `WP_Settings_Table_Custom_Table_Storage` answers the query in SQL on mapped columns, and a custom adapter can do the same through `WP_Settings_Table_Queryable_Storage` ([#49](https://github.com/bgoewert/wp-settings/issues/49)).
+
 ## [4.21.0] - 2026-12-10
 
 ### Changed
