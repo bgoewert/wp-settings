@@ -361,6 +361,20 @@ if (!function_exists("__")) {
     }
 }
 
+if (!function_exists("_n")) {
+    function _n($single, $plural, $number, $domain = null)
+    {
+        return (int) $number === 1 ? $single : $plural;
+    }
+}
+
+if (!function_exists("number_format_i18n")) {
+    function number_format_i18n($number, $decimals = 0)
+    {
+        return number_format((float) $number, $decimals);
+    }
+}
+
 if (!function_exists("esc_html__")) {
     function esc_html__($text, $domain = null)
     {
@@ -500,7 +514,7 @@ if (!function_exists("wp_unslash")) {
     function wp_unslash($value)
     {
         if (is_array($value)) {
-            return array_map("stripslashes", $value);
+            return array_map("wp_unslash", $value);
         }
         return is_string($value) ? stripslashes($value) : $value;
     }

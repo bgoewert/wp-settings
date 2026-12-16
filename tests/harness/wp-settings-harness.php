@@ -98,6 +98,12 @@ final class WP_Settings_Harness extends WP_Settings
                 'tab_name' => 'Mail',
                 'callback' => '__return_false',
             ),
+            'log' => array(
+                'name'     => 'Log',
+                'tab'      => 'log',
+                'tab_name' => 'Log',
+                'callback' => '__return_false',
+            ),
         );
 
         $this->tables = array(
@@ -112,6 +118,24 @@ final class WP_Settings_Harness extends WP_Settings
                 'fields'  => array(
                     new WP_Setting('name', 'Fee Name', 'text', 'rows', 'rows'),
                     new WP_Setting('enabled', 'Enabled', 'checkbox', 'rows', 'rows'),
+                ),
+            )),
+            // A read-only list, searched, filtered and paged (#49).
+            new WP_Settings_Table(array(
+                'id'        => 'mail_log',
+                'tab'       => 'log',
+                'title'     => 'Email log',
+                'read_only' => true,
+                'search'    => array('recipient', 'subject'),
+                'filters'   => array(
+                    'template' => array('label' => 'Template', 'options' => array('welcome' => 'Welcome', 'reset' => 'Reset')),
+                ),
+                'per_page'  => 2,
+                'order'     => 'desc',
+                'columns'   => array(
+                    array('key' => 'recipient', 'label' => 'Recipient'),
+                    array('key' => 'subject', 'label' => 'Subject'),
+                    array('key' => 'template', 'label' => 'Template'),
                 ),
             )),
         );

@@ -16,7 +16,7 @@ A table constructed with `read_only` SHALL render no add button, no selection ch
 
 ### Requirement: A search box matches the declared row keys
 
-A table constructed with `search` naming row keys SHALL render a labeled search box. A search SHALL keep the rows where any named key's value contains the search text, case-insensitively, matching an array value as its items joined by `, `. An empty search SHALL keep every row.
+A table constructed with `search` naming row keys SHALL render a labeled search box. A search SHALL keep the rows where any named key's value contains the search text, case-insensitively, matching an array value as its items joined by a comma and a space. An empty search SHALL keep every row.
 
 #### Scenario: Searching by recipient
 

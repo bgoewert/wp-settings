@@ -406,6 +406,118 @@
             $container.find('input[name="selected[]"]').prop('checked', checked);
         });
 
+        var $query = $container.find('.wps-table-query');
+        var $results = $container.find('.wps-table-results');
+        var $count = $container.find('.wps-table-count');
+        var pendingQuery = null;
+        var searchTimer = null;
+
+        /**
+         * The page URL for a query, so a reload or a shared link shows the same rows.
+         *
+         * @param {Array} fields - The query form's serialized fields.
+         * @param {number} page - Page number.
+         * @return {string}
+         */
+        function queryUrl(fields, page) {
+            var url = new URL(window.location.href);
+            Array.from(url.searchParams.keys()).forEach(function(key) {
+                if (key === 'wps_search' || key === 'wps_paged' || key.indexOf('wps_filter') === 0) {
+                    url.searchParams.delete(key);
+                }
+            });
+            fields.forEach(function(field) {
+                if (field.value !== '') {
+                    url.searchParams.set(field.name, field.value);
+                }
+            });
+            if (page > 1) {
+                url.searchParams.set('wps_paged', String(page));
+            }
+            return url.toString();
+        }
+
+        /**
+         * Replace the rows with the server's answer for the current controls.
+         *
+         * @param {number} page - Page to list.
+         * @param {string} [focusRel] - Page link to focus afterwards, since the one clicked is replaced.
+         */
+        function refreshResults(page, focusRel) {
+            var fields = $query.serializeArray().filter(function(field) {
+                return field.name === 'wps_search' || field.name.indexOf('wps_filter') === 0;
+            });
+            var payload = {
+                action: ajaxAction,
+                nonce: ajaxNonce,
+                subaction: 'query',
+                wps_paged: page
+            };
+            fields.forEach(function(field) {
+                payload[field.name] = field.value;
+            });
+
+            if (pendingQuery) {
+                pendingQuery.abort();
+            }
+            $container.attr('aria-busy', 'true');
+
+            var request = $.post(ajaxurl, payload);
+            pendingQuery = request;
+
+            request.done(function(response) {
+                if (!response || !response.success) {
+                    $count.text(response && response.data && response.data.message ? response.data.message : 'Error loading items.');
+                    return;
+                }
+                $results.html(response.data.html);
+                $count.text(response.data.message);
+                if (response.data.rows) {
+                    rows = response.data.rows;
+                }
+                window.history.replaceState(null, '', queryUrl(fields, response.data.page));
+
+                // On the first or last page the link in that direction is gone,
+                // so focus the one back the other way.
+                if (focusRel) {
+                    var $link = $results.find('.wps-table-page-link[rel="' + focusRel + '"]');
+                    if (!$link.length) {
+                        $link = $results.find('.wps-table-page-link[rel="' + (focusRel === 'next' ? 'prev' : 'next') + '"]');
+                    }
+                    $link.trigger('focus');
+                }
+            }).always(function() {
+                if (pendingQuery === request) {
+                    pendingQuery = null;
+                    $container.removeAttr('aria-busy');
+                }
+            });
+        }
+
+        $query.on('input', '.wps-table-search', function() {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(function() {
+                refreshResults(1);
+            }, 300);
+        });
+
+        $query.on('change', '.wps-table-filter', function() {
+            refreshResults(1);
+        });
+
+        $query.on('submit', function(e) {
+            e.preventDefault();
+            window.clearTimeout(searchTimer);
+            refreshResults(1);
+        });
+
+        $container.on('click', '.wps-table-page-link', function(e) {
+            e.preventDefault();
+            var page = parseInt($(this).data('page'), 10) || 1;
+            // First and last carry no rel: after them, focus moves inward.
+            refreshResults(page, $(this).attr('rel') || (page === 1 ? 'next' : 'prev'));
+        });
+
         $container.on('click', 'th[data-sort-key]', function() {
             var $th = $(this);
             var $table = $container.find('table');

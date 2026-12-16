@@ -141,6 +141,60 @@ class WP_Settings_Table
     protected $storage_type;
 
     /**
+     * Whether the table lists rows without offering to change them.
+     *
+     * @var bool
+     */
+    protected $read_only;
+
+    /**
+     * Row keys the search box matches. Empty for no search box.
+     *
+     * @var string[]
+     */
+    protected $search_keys;
+
+    /**
+     * Select filters: row key => array('label' => ..., 'options' => value => label or a Closure).
+     *
+     * @var array
+     */
+    protected $filters;
+
+    /**
+     * Rows per page, or 0 to list every row.
+     *
+     * @var int
+     */
+    protected $per_page;
+
+    /**
+     * 'asc' for the adapter's order, 'desc' for its reverse.
+     *
+     * @var string
+     */
+    protected $order;
+
+    /**
+     * Request parameters the table's query controls own.
+     */
+    const QUERY_PARAMS = array('wps_search', 'wps_filter', 'wps_paged');
+
+    /**
+     * Unslashed query arguments of the admin page the table renders on.
+     *
+     * @var array
+     */
+    protected $page_source = array();
+
+    /**
+     * Whether the rows being rendered were narrowed by a search or filter.
+     *
+     * @var bool
+     */
+    protected $is_filtered = false;
+
+    /**
      * Create a settings table.
      *
      * @param array $args Table configuration.
@@ -164,6 +218,11 @@ class WP_Settings_Table
         $this->row_id_key  = $args['row_id_key'] ?? 'id';
         $this->bulk_actions = $args['bulk_actions'] ?? null;
         $this->show_status_toggle = $args['show_status_toggle'] ?? false;
+        $this->read_only   = !empty($args['read_only']);
+        $this->search_keys = array_values(array_filter(array_map('strval', (array) ($args['search'] ?? array())), 'strlen'));
+        $this->filters     = is_array($args['filters'] ?? null) ? $args['filters'] : array();
+        $this->per_page    = max(0, (int) ($args['per_page'] ?? 0));
+        $this->order       = ($args['order'] ?? '') === 'desc' ? 'desc' : 'asc';
 
         $storage = $args['storage'] ?? 'option';
 
@@ -267,10 +326,13 @@ class WP_Settings_Table
      */
     public function render($page_slug, $active_tab)
     {
-        $rows = $this->get_rows();
+        // A GET read that only narrows the list, so there is no nonce to check.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $this->page_source = \wp_unslash($_GET);
 
-        $edit_id = isset($_GET['edit']) ? \sanitize_text_field(\wp_unslash($_GET['edit'])) : '';
-        $edit_row = $edit_id && isset($rows[$edit_id]) ? $rows[$edit_id] : array();
+        $query  = $this->read_query($this->page_source);
+        $result = $this->query($query);
+        $rows   = $result['rows'];
 
         $notice = $this->get_notice_message();
         if ($notice) {
@@ -283,14 +345,472 @@ class WP_Settings_Table
             echo '<p>' . \esc_html($this->description) . '</p>';
         }
 
-        echo '<button type="button" class="button button-primary wps-add-row">' . \esc_html__('Add New', 'wp-settings') . '</button>';
+        if (!$this->read_only) {
+            echo '<button type="button" class="button button-primary wps-add-row">' . \esc_html__('Add New', 'wp-settings') . '</button>';
+        }
 
-        $this->render_table_form($rows, $page_slug, $active_tab);
-        $this->render_modal();
-        $this->render_fallback_form($edit_row, $rows);
-        $this->render_data_script($rows);
+        $this->render_query_form($query);
+
+        // Outside the results region, so a refresh changes its text rather than
+        // replacing it, which is what a screen reader announces.
+        if ($this->has_query_controls()) {
+            echo '<p class="wps-table-count" role="status">' . \esc_html($this->count_message($result['total'])) . '</p>';
+        }
+
+        echo '<div class="wps-table-results">';
+        $this->render_results($result, $query, $page_slug, $active_tab);
+        echo '</div>';
+
+        if (!$this->read_only) {
+            $edit_id  = isset($this->page_source['edit']) && is_scalar($this->page_source['edit']) ? \sanitize_text_field((string) $this->page_source['edit']) : '';
+            $edit_row = $edit_id !== '' ? ($this->get_storage()->get_row($edit_id) ?? array()) : array();
+
+            $this->render_modal();
+            $this->render_fallback_form($edit_row, $rows);
+            $this->render_data_script($rows);
+        }
 
         echo '</div>';
+    }
+
+    /**
+     * Whether the table renders a search box, filters or page links.
+     *
+     * @return bool
+     */
+    protected function has_query_controls()
+    {
+        return $this->search_keys !== array() || $this->filters !== array() || $this->per_page > 0;
+    }
+
+    /**
+     * The query a request asks for, keeping only what the table declares.
+     *
+     * @param array $source Unslashed request data.
+     * @return array
+     */
+    protected function read_query(array $source)
+    {
+        $search = '';
+        if ($this->search_keys !== array() && isset($source['wps_search']) && is_scalar($source['wps_search'])) {
+            $search = trim(\sanitize_text_field((string) $source['wps_search']));
+        }
+
+        $filters   = array();
+        $requested = isset($source['wps_filter']) && is_array($source['wps_filter']) ? $source['wps_filter'] : array();
+
+        foreach ($this->filters as $key => $filter) {
+            if (!isset($requested[$key]) || !is_scalar($requested[$key])) {
+                continue;
+            }
+
+            $value = \sanitize_text_field((string) $requested[$key]);
+
+            if ($value !== '' && array_key_exists($value, $this->filter_options($filter))) {
+                $filters[(string) $key] = $value;
+            }
+        }
+
+        $page = isset($source['wps_paged']) && is_scalar($source['wps_paged']) ? \absint($source['wps_paged']) : 1;
+
+        return array(
+            'search'      => $search,
+            'search_keys' => $this->search_keys,
+            'filters'     => $filters,
+            'page'        => max(1, $page),
+            'per_page'    => $this->per_page,
+            'order'       => $this->order,
+        );
+    }
+
+    /**
+     * One page of matching rows, the total, and the page actually listed.
+     *
+     * A page past the end lists the last page, so narrowing a search from page
+     * 4 does not leave an empty table.
+     *
+     * @param array $query Query from read_query().
+     * @return array `rows`, `total` and `page`.
+     */
+    protected function query(array $query)
+    {
+        $result = $this->fetch($query);
+        $pages  = $this->per_page > 0 ? max(1, (int) ceil($result['total'] / $this->per_page)) : 1;
+
+        if ($query['page'] > $pages) {
+            $query['page'] = $pages;
+
+            if ($result['total'] > 0) {
+                $result = $this->fetch($query);
+            }
+        }
+
+        $result['page'] = $query['page'];
+
+        return $result;
+    }
+
+    /**
+     * Ask the adapter for the query, or filter every row here when it cannot answer.
+     *
+     * @param array $query Query from read_query().
+     * @return array `rows` and `total`.
+     */
+    protected function fetch(array $query)
+    {
+        $storage = $this->get_storage();
+
+        if ($storage instanceof WP_Settings_Table_Queryable_Storage) {
+            $answer = $storage->query_rows($query);
+
+            if (is_array($answer) && isset($answer['rows']) && is_array($answer['rows'])) {
+                return array(
+                    'rows'  => $answer['rows'],
+                    'total' => (int) ($answer['total'] ?? count($answer['rows'])),
+                );
+            }
+        }
+
+        return $this->filter_rows($storage->get_rows(), $query);
+    }
+
+    /**
+     * Search, filter, order and page rows in PHP.
+     *
+     * @param array $rows  Rows keyed by id, in the adapter's order.
+     * @param array $query Query from read_query().
+     * @return array `rows` and `total`.
+     */
+    protected function filter_rows(array $rows, array $query)
+    {
+        $matched = array();
+
+        foreach ($rows as $row_id => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            if ($query['search'] !== '' && !$this->matches_search($row, $query['search_keys'], $query['search'])) {
+                continue;
+            }
+
+            foreach ($query['filters'] as $key => $value) {
+                if ($this->filter_value($row, $key) !== (string) $value) {
+                    continue 2;
+                }
+            }
+
+            $matched[$row_id] = $row;
+        }
+
+        if ($query['order'] === 'desc') {
+            $matched = array_reverse($matched, true);
+        }
+
+        $total = count($matched);
+
+        if ($query['per_page'] > 0) {
+            $matched = array_slice($matched, ($query['page'] - 1) * $query['per_page'], $query['per_page'], true);
+        }
+
+        return array('rows' => $matched, 'total' => $total);
+    }
+
+    /**
+     * Whether any of the keys holds the search text, ignoring case.
+     *
+     * @param array    $row    Row data.
+     * @param string[] $keys   Row keys to search.
+     * @param string   $search Search text.
+     * @return bool
+     */
+    protected function matches_search(array $row, array $keys, $search)
+    {
+        foreach ($keys as $key) {
+            $haystack = $this->stringify($row[$key] ?? '');
+
+            $found = function_exists('mb_stripos') ? mb_stripos($haystack, $search) : stripos($haystack, $search);
+
+            if ($found !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A row's value for a filter, as the database adapter stores it.
+     *
+     * @param array  $row Row data.
+     * @param string $key Row key.
+     * @return string
+     */
+    protected function filter_value(array $row, $key)
+    {
+        $value = $row[$key] ?? '';
+
+        // The status column holds the normalized key, so compare the same here.
+        if ($key === $this->status_key && is_bool($value)) {
+            return $value ? 'enabled' : 'disabled';
+        }
+
+        return $this->stringify($value);
+    }
+
+    /**
+     * A row value as text: arrays joined by ', ', booleans as MySQL stores them.
+     *
+     * @param mixed $value Row value.
+     * @return string
+     */
+    protected function stringify($value)
+    {
+        if (is_array($value)) {
+            return implode(', ', array_map(array($this, 'stringify'), array_filter($value, 'is_scalar')));
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    /**
+     * A filter's options, resolved from a closure when it gave one.
+     *
+     * @param array $filter Filter config.
+     * @return array Value => label.
+     */
+    protected function filter_options($filter)
+    {
+        $options = is_array($filter) ? ($filter['options'] ?? array()) : array();
+
+        if ($options instanceof \Closure) {
+            $options = $options();
+        }
+
+        return is_array($options) ? $options : array();
+    }
+
+    /**
+     * "3 items", for the status line.
+     *
+     * @param int $total Matching rows.
+     * @return string
+     */
+    protected function count_message($total)
+    {
+        /* translators: %s: number of rows */
+        return sprintf(\_n('%s item', '%s items', $total, 'wp-settings'), \number_format_i18n($total));
+    }
+
+    /**
+     * The current page's query arguments, less the ones the table's controls own.
+     *
+     * Carried by the search form and the page links, so a page registered under
+     * a custom post type's menu keeps its post_type (#29).
+     *
+     * @return array
+     */
+    protected function page_args()
+    {
+        $drop = array_merge(self::QUERY_PARAMS, array('wps_table', 'saved', 'deleted', 'edit'));
+        $args = array();
+
+        foreach ($this->page_source as $key => $value) {
+            if (!is_string($key) || in_array($key, $drop, true) || !is_scalar($value)) {
+                continue;
+            }
+
+            $args[$key] = \sanitize_text_field((string) $value);
+        }
+
+        return $args;
+    }
+
+    /**
+     * Link to a page of the current query.
+     *
+     * Relative, so it resolves against the admin page whether it was rendered
+     * there or returned by the AJAX handler.
+     *
+     * @param array $query Query from read_query().
+     * @param int   $page  Page number.
+     * @return string
+     */
+    protected function page_url(array $query, $page)
+    {
+        $args = $this->page_args();
+
+        if ($query['search'] !== '') {
+            $args['wps_search'] = $query['search'];
+        }
+
+        if ($query['filters'] !== array()) {
+            $args['wps_filter'] = $query['filters'];
+        }
+
+        $args['wps_paged'] = (int) $page;
+
+        return '?' . http_build_query($args);
+    }
+
+    /**
+     * Render the search box and filters as a GET form, so they work without JavaScript.
+     *
+     * @param array $query Query from read_query().
+     */
+    protected function render_query_form(array $query)
+    {
+        if ($this->search_keys === array() && $this->filters === array()) {
+            return;
+        }
+
+        echo '<form method="get" class="wps-table-query" role="search">';
+
+        foreach ($this->page_args() as $key => $value) {
+            echo '<input type="hidden" name="' . \esc_attr($key) . '" value="' . \esc_attr($value) . '">';
+        }
+
+        if ($this->search_keys !== array()) {
+            $search_id = $this->control_id('wps-search-' . $this->id);
+            echo '<span class="wps-table-query-field">';
+            echo '<label for="' . \esc_attr($search_id) . '">' . \esc_html__('Search', 'wp-settings') . '</label> ';
+            echo '<input type="search" class="wps-table-search" id="' . \esc_attr($search_id) . '" name="wps_search" value="' . \esc_attr($query['search']) . '">';
+            echo '</span>';
+        }
+
+        foreach ($this->filters as $key => $filter) {
+            $filter_id = $this->control_id('wps-filter-' . $this->id . '-' . $key);
+            $selected  = $query['filters'][(string) $key] ?? '';
+
+            echo '<span class="wps-table-query-field">';
+            echo '<label for="' . \esc_attr($filter_id) . '">' . \esc_html($filter['label'] ?? ucfirst((string) $key)) . '</label> ';
+            echo '<select class="wps-table-filter" id="' . \esc_attr($filter_id) . '" name="wps_filter[' . \esc_attr($key) . ']">';
+            echo '<option value="">' . \esc_html__('All', 'wp-settings') . '</option>';
+            foreach ($this->filter_options($filter) as $value => $label) {
+                echo '<option value="' . \esc_attr($value) . '" ' . \selected((string) $value, $selected, false) . '>' . \esc_html($label) . '</option>';
+            }
+            echo '</select>';
+            echo '</span>';
+        }
+
+        echo '<button type="submit" class="button">' . \esc_html__('Filter', 'wp-settings') . '</button>';
+        echo '</form>';
+    }
+
+    /**
+     * Render the rows and page links: the region a refresh replaces.
+     *
+     * @param array  $result     Result from query().
+     * @param array  $query      Query from read_query().
+     * @param string $page_slug  Page slug.
+     * @param string $active_tab Active tab.
+     */
+    protected function render_results(array $result, array $query, $page_slug, $active_tab)
+    {
+        $this->is_filtered = $query['search'] !== '' || $query['filters'] !== array();
+
+        $this->render_table_form($result['rows'], $page_slug, $active_tab);
+        $this->render_pagination($result, $query);
+    }
+
+    /**
+     * Render previous, next, first and last page links.
+     *
+     * @param array $result Result from query().
+     * @param array $query  Query from read_query().
+     */
+    protected function render_pagination(array $result, array $query)
+    {
+        if ($this->per_page <= 0) {
+            return;
+        }
+
+        $page  = (int) $result['page'];
+        $pages = max(1, (int) ceil($result['total'] / $this->per_page));
+
+        /* translators: %s: table title */
+        $label = sprintf(__('%s pages', 'wp-settings'), $this->title !== '' ? $this->title : $this->id);
+
+        echo '<nav class="wps-table-pagination" aria-label="' . \esc_attr($label) . '">';
+
+        if ($page > 1) {
+            $this->render_page_link($query, 1, __('First page', 'wp-settings'), '&laquo;');
+            $this->render_page_link($query, $page - 1, __('Previous page', 'wp-settings'), '&lsaquo;', 'prev');
+        }
+
+        /* translators: 1: current page, 2: number of pages */
+        echo ' <span class="wps-table-page">' . \esc_html(sprintf(__('Page %1$s of %2$s', 'wp-settings'), \number_format_i18n($page), \number_format_i18n($pages))) . '</span> ';
+
+        if ($page < $pages) {
+            $this->render_page_link($query, $page + 1, __('Next page', 'wp-settings'), '&rsaquo;', 'next');
+            $this->render_page_link($query, $pages, __('Last page', 'wp-settings'), '&raquo;');
+        }
+
+        echo '</nav>';
+    }
+
+    /**
+     * Render one page link: a glyph for sight, its name for screen readers.
+     *
+     * @param array       $query Query from read_query().
+     * @param int         $page  Target page.
+     * @param string      $label Accessible name.
+     * @param string      $glyph HTML entity shown.
+     * @param string|null $rel   Link relation.
+     */
+    protected function render_page_link(array $query, $page, $label, $glyph, $rel = null)
+    {
+        echo '<a class="button wps-table-page-link" href="' . \esc_url($this->page_url($query, $page)) . '" data-page="' . \esc_attr($page) . '"'
+            . ($rel !== null ? ' rel="' . \esc_attr($rel) . '"' : '') . '>'
+            . '<span class="screen-reader-text">' . \esc_html($label) . '</span>'
+            . '<span aria-hidden="true">' . $glyph . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed entity.
+            . '</a> ';
+    }
+
+    /**
+     * What the `query` AJAX subaction answers: the results region and the count.
+     *
+     * @param array $source Unslashed request data.
+     * @return array
+     */
+    protected function query_response(array $source)
+    {
+        // Page links are built from the admin page's arguments, which the
+        // script keeps current in the URL the request is sent from.
+        $this->page_source = array();
+        $referer = \wp_get_referer();
+        if (is_string($referer) && $referer !== '') {
+            parse_str((string) parse_url($referer, PHP_URL_QUERY), $this->page_source);
+        }
+
+        $query  = $this->read_query($source);
+        $result = $this->query($query);
+
+        $page_slug = isset($this->page_source['page']) && is_scalar($this->page_source['page'])
+            ? \sanitize_text_field((string) $this->page_source['page'])
+            : (string) $this->text_domain;
+
+        ob_start();
+        $this->render_results($result, $query, $page_slug, $this->tab);
+        $html = (string) ob_get_clean();
+
+        $response = array(
+            'html'    => $html,
+            'message' => $this->count_message($result['total']),
+            'total'   => $result['total'],
+            'page'    => $result['page'],
+        );
+
+        // The modal edits from these, so they have to follow the list.
+        if (!$this->read_only) {
+            $response['rows'] = $result['rows'];
+        }
+
+        return $response;
     }
 
     /**
@@ -300,7 +820,7 @@ class WP_Settings_Table
      */
     public function handle_post($active_tab)
     {
-        if ($this->tab !== $active_tab) {
+        if ($this->read_only || $this->tab !== $active_tab) {
             return;
         }
 
@@ -360,6 +880,7 @@ class WP_Settings_Table
                 $this->logger->warning('Settings table AJAX request rejected for invalid nonce', array('table' => $this->id));
             }
             \wp_send_json_error(array('message' => __('Invalid nonce', 'wp-settings')));
+            return;
         }
 
         if (!\current_user_can($this->capability)) {
@@ -367,9 +888,24 @@ class WP_Settings_Table
                 $this->logger->warning('Settings table AJAX request rejected for insufficient permissions', array('table' => $this->id));
             }
             \wp_send_json_error(array('message' => __('Insufficient permissions', 'wp-settings')));
+            return;
         }
 
         $subaction = isset($_POST['subaction']) ? \sanitize_key(\wp_unslash($_POST['subaction'])) : '';
+
+        if ($subaction === 'query') {
+            \wp_send_json_success($this->query_response(\wp_unslash($_POST)));
+            return;
+        }
+
+        // Hiding the controls is not access control.
+        if ($this->read_only) {
+            if ($this->logger !== null) {
+                $this->logger->warning('Settings table AJAX write rejected for a read-only table', array('table' => $this->id, 'subaction' => $subaction));
+            }
+            \wp_send_json_error(array('message' => __('This table is read-only', 'wp-settings')));
+            return;
+        }
 
         switch ($subaction) {
             case 'save':
@@ -590,41 +1126,61 @@ class WP_Settings_Table
      */
     protected function render_table_form(array $rows, $page_slug, $active_tab)
     {
-        echo '<form method="post" class="wps-table-form">';
-        \wp_nonce_field($this->get_nonce_action(), 'wps_table_nonce');
-        echo '<input type="hidden" name="wps_table_id" value="' . \esc_attr($this->id) . '">';
+        if (!$this->read_only) {
+            echo '<form method="post" class="wps-table-form">';
+            \wp_nonce_field($this->get_nonce_action(), 'wps_table_nonce');
+            echo '<input type="hidden" name="wps_table_id" value="' . \esc_attr($this->id) . '">';
 
-        $this->render_bulk_actions();
+            $this->render_bulk_actions();
+        }
 
         echo '<table class="wp-list-table widefat fixed striped">';
         echo '<thead><tr>';
-        $select_all_id = $this->control_id('wps-select-all-' . $this->id);
-        echo '<td class="check-column"><label class="screen-reader-text" for="' . \esc_attr($select_all_id) . '">' . \esc_html__('Select all', 'wp-settings') . '</label><input type="checkbox" class="wps-select-all" id="' . \esc_attr($select_all_id) . '"></td>';
+        if (!$this->read_only) {
+            $select_all_id = $this->control_id('wps-select-all-' . $this->id);
+            echo '<td class="check-column"><label class="screen-reader-text" for="' . \esc_attr($select_all_id) . '">' . \esc_html__('Select all', 'wp-settings') . '</label><input type="checkbox" class="wps-select-all" id="' . \esc_attr($select_all_id) . '"></td>';
+        }
         foreach ($this->columns as $column) {
             $label = $column['label'] ?? '';
             $key = $column['key'] ?? '';
-            echo '<th scope="col" data-sort-key="' . \esc_attr($key) . '">' . \esc_html($label) . '</th>';
+            // Sorting in the browser would order only the page on screen.
+            $sort = $this->per_page > 0 ? '' : ' data-sort-key="' . \esc_attr($key) . '"';
+            echo '<th scope="col"' . $sort . '>' . \esc_html($label) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sort is escaped above.
         }
-        echo '<th scope="col">' . \esc_html__('Actions', 'wp-settings') . '</th>';
+        if (!$this->read_only) {
+            echo '<th scope="col">' . \esc_html__('Actions', 'wp-settings') . '</th>';
+        }
         echo '</tr></thead>';
 
         echo '<tbody>';
         if (empty($rows)) {
-            $colspan = count($this->columns) + 2;
+            $colspan = count($this->columns) + ($this->read_only ? 0 : 2);
             echo '<tr><td colspan="' . \esc_attr($colspan) . '" style="text-align:center;padding:20px;">';
-            echo \esc_html__('No items found. Click "Add New" to create one.', 'wp-settings');
+            if ($this->is_filtered) {
+                echo \esc_html__('No items match your search.', 'wp-settings');
+            } elseif ($this->read_only) {
+                echo \esc_html__('No items found.', 'wp-settings');
+            } else {
+                echo \esc_html__('No items found. Click "Add New" to create one.', 'wp-settings');
+            }
             echo '</td></tr>';
         } else {
             foreach ($rows as $row_id => $row) {
                 echo '<tr data-row-id="' . \esc_attr($row_id) . '">';
-                $select_id = $this->control_id('wps-select-' . $this->id . '-' . $row_id);
-                /* translators: %s: row name */
-                $select_label = sprintf(__('Select %s', 'wp-settings'), $this->get_row_label($row, $row_id));
-                echo '<th scope="row" class="check-column"><label class="screen-reader-text" for="' . \esc_attr($select_id) . '">' . \esc_html($select_label) . '</label><input type="checkbox" name="selected[]" id="' . \esc_attr($select_id) . '" value="' . \esc_attr($row_id) . '"></th>';
+                if (!$this->read_only) {
+                    $select_id = $this->control_id('wps-select-' . $this->id . '-' . $row_id);
+                    /* translators: %s: row name */
+                    $select_label = sprintf(__('Select %s', 'wp-settings'), $this->get_row_label($row, $row_id));
+                    echo '<th scope="row" class="check-column"><label class="screen-reader-text" for="' . \esc_attr($select_id) . '">' . \esc_html($select_label) . '</label><input type="checkbox" name="selected[]" id="' . \esc_attr($select_id) . '" value="' . \esc_attr($row_id) . '"></th>';
+                }
                 foreach ($this->columns as $column) {
                     $cell = $this->render_cell($column, $row, $row_id);
                     // render_cell() escapes stored values; a column's render callback returns HTML by contract.
                     echo '<td>' . $cell . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                }
+                if ($this->read_only) {
+                    echo '</tr>';
+                    continue;
                 }
                 echo '<td class="wps-actions">';
                 $edit_url = '?page=' . rawurlencode($page_slug) . '&tab=' . rawurlencode($active_tab) . '&edit=' . rawurlencode($row_id);
@@ -647,7 +1203,9 @@ class WP_Settings_Table
         echo '</tbody>';
         echo '</table>';
 
-        echo '</form>';
+        if (!$this->read_only) {
+            echo '</form>';
+        }
     }
 
     /**
@@ -746,7 +1304,7 @@ class WP_Settings_Table
         $label = $this->statuses[$status]['label'] ?? ucfirst($status);
         $class = $this->statuses[$status]['class'] ?? $status;
 
-        if ($this->is_valid_status('enabled') && $this->is_valid_status('disabled')) {
+        if (!$this->read_only && $this->is_valid_status('enabled') && $this->is_valid_status('disabled')) {
             $toggle_button = '<button type="button" class="wps-status-toggle" data-row-id="' . \esc_attr($row_id) . '">' . \esc_html($label) . '</button>';
         } else {
             $toggle_button = \esc_html($label);

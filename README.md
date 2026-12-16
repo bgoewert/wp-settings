@@ -1032,6 +1032,48 @@ The rest of the shape is configurable with the same argument array:
 
 Naming the status key as a mapped column drops the mirrored `status` column, since the status then has a real one of its own.
 
+### Read-Only Lists, Search, Filters and Paging
+
+A table can also be a list nobody edits, such as a log, with a search box, select filters and server-side paging.
+
+```php
+new WP_Settings_Table(
+    array(
+        'id'        => 'mail_log',
+        'tab'       => 'mail',
+        'title'     => 'Email log',
+        'read_only' => true,
+        'search'    => array('recipient', 'subject'),
+        'filters'   => array(
+            'template' => array(
+                'label'   => 'Template',
+                'options' => array('welcome' => 'Welcome', 'reset' => 'Password reset'),
+            ),
+        ),
+        'per_page'  => 50,
+        'order'     => 'desc',
+        'storage'   => new WP_Settings_Table_Custom_Table_Storage('plugin_mail_log', 'enabled', array(
+            'columns' => array('recipient', 'subject', 'template'),
+        )),
+        'columns'   => array(
+            array('key' => 'recipient', 'label' => 'Recipient'),
+            array('key' => 'subject', 'label' => 'Subject'),
+            array('key' => 'template', 'label' => 'Template'),
+        ),
+    )
+);
+```
+
+- `read_only` — no add button, checkboxes, bulk actions, row actions, modal or no-JS edit forms, and a status column shows its label as text. The table also refuses every write it is sent, through the form or AJAX, so hiding the controls is not the only guard.
+- `search` — the row keys the search box matches. A row is listed when any of them contains the search text, ignoring case. An array value is matched as its items joined by a comma and a space.
+- `filters` — one select per row key, each with a `label` and `options` as `value => label`. `options` may be a closure, for a list that is not known when the table is constructed. A row is listed when its value equals the chosen one; a filter on the status key compares `enabled`/`disabled`. A value not among the options is ignored.
+- `per_page` — rows per page, with first, previous, next and last links. Without it every row is listed. A paged table drops the click-to-sort column headers, which could only sort the page on screen.
+- `order` — `desc` lists the adapter's order reversed, so newest first for the database adapter.
+
+The search box and filters are a GET form (`wps_search`, `wps_filter[key]`, `wps_paged`) that keeps the page's other query arguments, so they work without JavaScript and a narrowed list can be bookmarked. With JavaScript the list refreshes as the search is typed, through the table's AJAX action, and a `role="status"` line announces the number of matching rows. Any table can use these arguments; an editable table keeps its controls.
+
+The default option adapter loads every row and filters in PHP. `WP_Settings_Table_Custom_Table_Storage` answers in SQL, with `LIKE` and `=` and a `LIMIT`, when every searched and filtered key is a mapped column (or the status key), and falls back to PHP otherwise. Your own adapter can do the same by implementing `WP_Settings_Table_Queryable_Storage::query_rows()`, which receives `search`, `search_keys`, `filters`, `page`, `per_page` and `order`, and returns `array('rows' => ..., 'total' => ...)`, or `null` to let the table filter `get_rows()` instead.
+
 ## Conditional Visibility
 
 Fields can be conditionally shown/hidden based on other field values using the `conditions` key in the args array. This works for both regular settings forms and `WP_Settings_Table` modals.

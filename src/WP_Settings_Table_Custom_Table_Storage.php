@@ -25,7 +25,7 @@ if (class_exists('BGoewert\\WP_Settings\\WP_Settings_Table_Custom_Table_Storage'
  * a search on a name — maps those fields to columns instead, and can hand over
  * its own schema or keep ownership of the table entirely.
  */
-class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storage
+class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Queryable_Storage
 {
     /**
      * Schema version. Bump to make installed tables run dbDelta again.
@@ -251,6 +251,113 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
         $this->save_row($row_id, $row);
     }
 
+    /**
+     * Answer a search and filters on mapped columns in SQL.
+     *
+     * Returns null when a key lives only in the JSON column: a LIKE there would
+     * also match key names and escaped text, so the table filters in PHP.
+     *
+     * @param array $query See WP_Settings_Table_Queryable_Storage::query_rows().
+     * @return array|null
+     */
+    public function query_rows(array $query)
+    {
+        $wpdb  = $this->wpdb();
+        $table = $this->table_name();
+
+        $search   = (string) ($query['search'] ?? '');
+        $page     = max(1, (int) ($query['page'] ?? 1));
+        $per_page = max(0, (int) ($query['per_page'] ?? 0));
+        $where    = array();
+        $args     = array();
+
+        if ($search !== '') {
+            $likes = array();
+
+            foreach ((array) ($query['search_keys'] ?? array()) as $key) {
+                $column = $this->query_column($key);
+
+                if ($column === null) {
+                    return null;
+                }
+
+                $likes[] = "{$column} LIKE %s";
+                $args[]  = '%' . $wpdb->esc_like($search) . '%';
+            }
+
+            // A search with nothing to search matches nothing, as in PHP.
+            $where[] = $likes === array() ? '1 = 0' : '(' . implode(' OR ', $likes) . ')';
+        }
+
+        foreach ((array) ($query['filters'] ?? array()) as $key => $value) {
+            $column = $this->query_column($key);
+
+            if ($column === null) {
+                return null;
+            }
+
+            $where[] = "{$column} = %s";
+            $args[]  = (string) $value;
+        }
+
+        $this->maybe_install();
+
+        $where_sql = $where === array() ? '' : ' WHERE ' . implode(' AND ', $where);
+        $direction = ($query['order'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+
+        // Identifiers come from the constructor's args, never the request; values go through prepare().
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $count_sql = "SELECT COUNT(*) FROM `{$table}`{$where_sql}";
+        $total     = (int) $wpdb->get_var($args === array() ? $count_sql : $wpdb->prepare($count_sql, ...$args));
+
+        $select_sql = 'SELECT ' . $this->select_list() . " FROM `{$table}`{$where_sql} ORDER BY " . $this->order_by($direction);
+        $page_args  = $args;
+
+        if ($per_page > 0) {
+            $select_sql .= ' LIMIT %d OFFSET %d';
+            $page_args[] = $per_page;
+            $page_args[] = ($page - 1) * $per_page;
+        }
+
+        $results = $wpdb->get_results(
+            $page_args === array() ? $select_sql : $wpdb->prepare($select_sql, ...$page_args),
+            \ARRAY_A
+        );
+        // phpcs:enable
+
+        $rows = array();
+        foreach (is_array($results) ? $results : array() as $result) {
+            $row = $this->decode_row($result);
+            if ($row !== null) {
+                $rows[$result[$this->id_column]] = $row;
+            }
+        }
+
+        return array('rows' => $rows, 'total' => $total);
+    }
+
+    /**
+     * The column a query on a row key reads, or null when the key has none.
+     *
+     * @param mixed $key Row key.
+     * @return string|null
+     */
+    protected function query_column($key)
+    {
+        $key = (string) $key;
+
+        if (isset($this->columns[$key])) {
+            return $this->columns[$key];
+        }
+
+        // Holds the normalized status, which is what a status filter compares.
+        if ($key === $this->status_key && $this->status_column !== null) {
+            return $this->status_column;
+        }
+
+        return null;
+    }
+
     public function replace_rows(array $rows)
     {
         $wpdb  = $this->wpdb();
@@ -394,15 +501,16 @@ class WP_Settings_Table_Custom_Table_Storage implements WP_Settings_Table_Storag
     /**
      * Creation order, so a table that switches adapters renders as it did.
      *
+     * @param string $direction 'ASC', or 'DESC' for newest first.
      * @return string
      */
-    protected function order_by()
+    protected function order_by($direction = 'ASC')
     {
         if ($this->created_column === null) {
-            return "{$this->id_column} ASC";
+            return "{$this->id_column} {$direction}";
         }
 
-        return "{$this->created_column} ASC, {$this->id_column} ASC";
+        return "{$this->created_column} {$direction}, {$this->id_column} {$direction}";
     }
 
     /**

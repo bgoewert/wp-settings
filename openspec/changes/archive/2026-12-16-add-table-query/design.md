@@ -20,7 +20,7 @@ See proposal.md — Why. One table renders per tab, its controls render outside 
 
 **A second interface rather than a new method.** Adding `query_rows()` to `WP_Settings_Table_Storage` would break every adapter a consumer wrote. `WP_Settings_Table_Queryable_Storage extends WP_Settings_Table_Storage` adds `query_rows(array $query)`, returning `array('rows' => ..., 'total' => int)`, or `null` to hand the query back to the table. The table filters `get_rows()` in PHP for any adapter that does not implement it or returns `null`.
 
-**The query.** `search` (string), `search_keys` (row keys), `filters` (row key → value), `page` (1-based), `per_page` (0 for every row) and `order` (`asc` or `desc`). Search matches when any search key's value contains the string, case-insensitively; an array value is matched as its items joined by `, `. A filter matches when the value equals the filter's, compared as strings; the status key compares its normalized status (`enabled`/`disabled` for a boolean) so a status filter means the same thing in both paths.
+**The query.** `search` (string), `search_keys` (row keys), `filters` (row key → value), `page` (1-based), `per_page` (0 for every row) and `order` (`asc` or `desc`). Search matches when any search key's value contains the string, case-insensitively; an array value is matched as its items joined by a comma and a space. A filter matches when the value equals the filter's, compared as strings; the status key compares its normalized status (`enabled`/`disabled` for a boolean) so a status filter means the same thing in both paths.
 
 **SQL only when every key has a column.** The database adapter answers in SQL when each search and filter key is a mapped column, or the status key with a status column. `LIKE` against the JSON remainder would also match keys and escaped text, so a query on an unmapped key returns `null` and the table falls back to PHP. The adapter runs a `COUNT(*)` and a `SELECT ... LIMIT ... OFFSET` with the same prepared `WHERE`.
 
@@ -40,3 +40,4 @@ See proposal.md — Why. One table renders per tab, its controls render outside 
 
 - A consumer adapter that does not implement the new interface loads every row per query. That is today's cost of rendering the table, and the database adapter avoids it.
 - MySQL `LIKE` follows the column's collation, which is case-insensitive under WordPress's default `utf8mb4_unicode_ci`; the PHP path uses `mb_stripos()`. A binary collation would make the SQL path case-sensitive.
+- A mapped column holds one scalar, so an array value lives in the JSON column and the SQL path cannot match it. A search on a key that can hold an array should leave that key unmapped, which sends the query to PHP.
